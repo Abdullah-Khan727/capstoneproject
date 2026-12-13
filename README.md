@@ -29,7 +29,7 @@ Development results favored logistic regression with giving history. In the FY20
 The final team recommendation was to score the eligible population, rank prospects with Elastic Net, and give the Major Gifts team the highest-ranked 500 prospects for human review. Staff retain responsibility for outreach and solicitation decisions.
 
 ## My Contribution
-My individual deliverable is the [modeling notebook](notebooks/modeling_assignment.qmd) and its [readable HTML report](reports/modeling_assignment_repaired.html).
+My individual deliverable is the [modeling notebook](modeling_assignment.qmd) and its [readable HTML report](modeling_assignment_repaired.html).
 
 My notebook documents constituent-year data preparation, feature engineering, a majority-class benchmark, logistic regression, Elastic Net, random forest, expanding-window validation, threshold selection, calibration diagnostics, lift, and outreach-capacity evaluation. It connects model results to retention, reactivation, and acquisition recommendations.
 
@@ -68,8 +68,8 @@ It also demonstrates why chronological evaluation matters, why donor ranking sho
 ## Files and Reproduction Status
 | Item | Purpose / status |
 |---|---|
-| `notebooks/modeling_assignment.qmd` | Individual Quarto/R source; HTML resource embedding enabled |
-| `reports/modeling_assignment_repaired.html` | Readable individual report; four missing charts explicitly marked |
+| `modeling_assignment.qmd` | Individual Quarto/R source; HTML resource embedding enabled |
+| `modeling_assignment_repaired.html` | Readable individual report; four missing charts explicitly marked |
 | `REPRODUCING.md` | Required data, packages, script, and rendering instructions |
 
 The final group findings above come from **Final PBS Presentation.pdf**, supplied separately with the project materials. The presentation PDF, EDA source, raw CSV files, and the notebook's external modeling script are not bundled in this package.
