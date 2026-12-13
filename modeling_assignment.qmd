@@ -1,0 +1,1138 @@
+---
+title: "Modeling Assignment: Next-Year Donor Prediction"
+subtitle: "PBS Utah Synthetic Donor Data"
+author: "Abdullah Khan"
+date: today
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: show
+    theme: cosmo
+execute:
+  echo: true
+  warning: false
+  message: false
+  error: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+options(scipen = 999, width = 110)
+
+knitr::opts_chunk$set(
+  fig.align = "center",
+  fig.width = 8,
+  fig.height = 5,
+  dpi = 120
+)
+
+required_packages <- c(
+  "DBI", "duckdb", "dplyr", "tidyr", "knitr", "scales",
+  "ggplot2", "Matrix", "glmnet", "ranger", "yardstick"
+)
+missing_packages <- required_packages[
+  !vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)
+]
+
+if (length(missing_packages) > 0) {
+  stop("Missing required packages: ", paste(missing_packages, collapse = ", "))
+}
+
+library(DBI)
+library(duckdb)
+library(dplyr)
+library(tidyr)
+library(knitr)
+library(scales)
+library(ggplot2)
+
+set.seed(6610)
+```
+
+::: {.callout-note}
+## Analysis design
+
+All model and threshold choices use FY2021--FY2024 development data only. FY2025 features and their FY2026 outcomes are evaluated once, after model selection. The supplied records are synthetic, so the results demonstrate a workflow rather than expected performance on real PBS Utah donors.
+:::
+
+# Introduction and Business Problem
+
+PBS Utah wants to use its constituent, giving, solicitation, and Passport engagement history to focus future fundraising effort. The business goal is to identify the individual constituents who are most likely to give in the next fiscal year. These predictions could help the organization prioritize outreach while still distinguishing among donor retention, donor reactivation, and new-donor acquisition.
+
+This is a binary classification problem. The target variable is `donated_next_fy`, which equals 1 when an eligible individual has positive recognized giving in fiscal year *t + 1* and equals 0 otherwise. Recognized giving includes positive direct payments and positive soft credits assigned to the individual after exact duplicate soft-credit rows are removed. This measure is appropriate for constituent prediction, but it is not a cash-revenue measure because adding soft credits to direct payments would double-count organizational revenue.
+
+The unit of analysis is one individual constituent in one feature fiscal year *t*. The available feature years are FY2021 through FY2025, and each row uses information available by the end of its feature year to predict giving in the following fiscal year. FY2026 is complete in the supplied synthetic data.
+
+The main modeling objective is to estimate a useful and well-calibrated probability of next-year giving. The final model should help rank constituents for outreach, not simply assign a yes/no label. Because the outcome is imbalanced, accuracy alone will not be an adequate measure of success.
+
+## What the EDA established
+
+The EDA produced 980,825 constituent-year rows for 196,165 eligible constituents. Every constituent has one row for each feature year from FY2021 through FY2025, and the analytical key has no duplicates. Across outcome years, the observed next-year donation rate ranged from 16.0% to 19.5%, so donors are the minority class.
+
+The main findings that guide this modeling plan are:
+
+- Current-year giving is the strongest descriptive signal of next-year giving.
+- Recency is not cleanly linear outside the current-donor group, so it should be modeled with bands or a flexible method.
+- Positive recognized gift amounts are strongly right-skewed. The EDA reported a median of $60 and a 99th percentile of $600 among positive constituent-year amounts.
+- Solicitation history is potentially predictive, but its relationship with giving is not causal because outreach was targeted.
+- Passport observation is informative, but a missing constituent-year does not necessarily mean zero viewing. It may also mean no linked account or no consent.
+- Direct-payment and soft-credit histories represent different relationships and should remain separate as well as combined.
+- Retention, reactivation, and acquisition have different histories and base rates, so final performance should be reported for each group.
+
+# Data Preparation
+
+The source data are stored in the project-level `tables/` directory. The EDA reviewed nine synthetic tables covering constituents, modern payments, soft credits, campaign codes and solicitation history, Passport viewing, cultivation assignments, officer portfolios, and legacy household gifts. The modern payment period is FY2021 through FY2026, and fiscal years run from July through June.
+
+The modeling dataset is not one of the raw CSV files. It must be built by combining the source tables at the constituent-fiscal-year level. I use DuckDB from R because several of the CSV files are too large for spreadsheet software and do not need to be loaded into memory before aggregation.
+
+## Load the source data
+
+The following code locates the project directory and registers the six source tables needed to reproduce the EDA modeling table. The other three supplied tables describe campaign codes and the separate cultivation program, but they are not required to define this prediction target or the current predictor set.
+
+```{r}
+#| label: load-source-data
+#| results: hide
+
+root_candidates <- normalizePath(c(".", ".."), mustWork = FALSE)
+valid_root <- vapply(
+  root_candidates,
+  function(path) file.exists(file.path(path, "tables", "unite_payments.csv")),
+  logical(1)
+)
+
+if (!any(valid_root)) {
+  stop("Could not find the project-level tables directory.")
+}
+
+project_root <- root_candidates[which(valid_root)[1]]
+data_dir <- file.path(project_root, "tables")
+
+con <- dbConnect(duckdb(shared_home = FALSE), dbdir = ":memory:")
+
+sql_path <- function(filename) {
+  path <- normalizePath(file.path(data_dir, filename), mustWork = TRUE)
+  gsub("'", "''", path)
+}
+
+register_csv <- function(view_name, filename) {
+  sql <- sprintf(
+    paste0(
+      "CREATE OR REPLACE VIEW %s AS ",
+      "SELECT * FROM read_csv_auto('%s', header = true, sample_size = -1, nullstr = '')"
+    ),
+    view_name,
+    sql_path(filename)
+  )
+  dbExecute(con, sql)
+}
+
+source_files <- c(
+  constituents = "constituents_w_memberships.csv",
+  payments = "unite_payments.csv",
+  soft_credits = "soft_credits.csv",
+  campaign_members = "campaign_members.csv",
+  passport = "passport_viewing.csv",
+  legacy = "team_approach_legacy_payments.csv"
+)
+
+invisible(mapply(register_csv, names(source_files), source_files))
+```
+
+## Build the constituent-year dataset
+
+This code follows the cleaning and timing rules established in the EDA. Each source is aggregated before the joins so that payment, campaign, Passport, and legacy rows do not multiply one another.
+
+```{r}
+#| label: build-modeling-data
+#| results: hide
+
+# Remove exact duplicate soft-credit rows before calculating giving.
+dbExecute(con, "
+  CREATE OR REPLACE TEMP TABLE soft_clean AS
+  SELECT DISTINCT * FROM soft_credits
+")
+
+# Aggregate positive direct payments by constituent and fiscal year.
+dbExecute(con, "
+  CREATE OR REPLACE TEMP TABLE direct_fy AS
+  SELECT
+    donor_id AS constituent_id,
+    CASE
+      WHEN MONTH(credit_date) >= 7 THEN YEAR(credit_date) + 1
+      ELSE YEAR(credit_date)
+    END AS fiscal_year,
+    SUM(payment_amount) AS direct_amount,
+    COUNT(DISTINCT payment_id) AS direct_payment_count
+  FROM payments
+  WHERE payment_amount > 0
+  GROUP BY 1, 2
+")
+
+# Aggregate positive soft credits after removing the unmatched recipient.
+dbExecute(con, "
+  CREATE OR REPLACE TEMP TABLE soft_fy AS
+  SELECT
+    \"Soft Credit Constituent ID\" AS constituent_id,
+    CASE
+      WHEN MONTH(\"Credit Date\") >= 7 THEN YEAR(\"Credit Date\") + 1
+      ELSE YEAR(\"Credit Date\")
+    END AS fiscal_year,
+    SUM(\"Credit Amount\") AS soft_amount,
+    COUNT(*) AS soft_credit_count
+  FROM soft_clean
+  WHERE \"Credit Amount\" > 0
+    AND \"Soft Credit Constituent ID\" <> 'SYN-ORPHAN'
+  GROUP BY 1, 2
+")
+
+# Keep direct and soft-credit giving separate while also calculating a combined amount.
+dbExecute(con, "
+  CREATE OR REPLACE TEMP TABLE giving_fy AS
+  SELECT
+    constituent_id,
+    fiscal_year,
+    SUM(direct_amount) AS direct_amount,
+    SUM(soft_amount) AS soft_amount,
+    SUM(direct_payment_count) AS direct_payment_count,
+    SUM(soft_credit_count) AS soft_credit_count,
+    SUM(direct_amount + soft_amount) AS recognized_amount
+  FROM (
+    SELECT
+      constituent_id, fiscal_year, direct_amount,
+      0::DOUBLE AS soft_amount,
+      direct_payment_count,
+      0::BIGINT AS soft_credit_count
+    FROM direct_fy
+    UNION ALL
+    SELECT
+      constituent_id, fiscal_year,
+      0::DOUBLE AS direct_amount,
+      soft_amount,
+      0::BIGINT AS direct_payment_count,
+      soft_credit_count
+    FROM soft_fy
+  )
+  GROUP BY 1, 2
+")
+
+# Summarize solicitation activity by constituent and fiscal year.
+dbExecute(con, "
+  CREATE OR REPLACE TEMP TABLE campaign_fy AS
+  SELECT
+    constituent_id,
+    CASE
+      WHEN MONTH(campaign_start_date) >= 7 THEN YEAR(campaign_start_date) + 1
+      ELSE YEAR(campaign_start_date)
+    END AS fiscal_year,
+    COUNT(*) AS solicitation_count,
+    COUNT(DISTINCT marketing_code) AS distinct_marketing_codes,
+    SUM(CASE WHEN responded THEN 1 ELSE 0 END) AS response_rows
+  FROM campaign_members
+  GROUP BY 1, 2
+")
+
+# Summarize Passport engagement and retain whether a record was observed.
+dbExecute(con, "
+  CREATE OR REPLACE TEMP TABLE passport_fy AS
+  SELECT
+    constituent_id,
+    fiscal_year,
+    SUM(titles_viewed) AS titles_viewed,
+    COUNT(DISTINCT genre) AS genres_viewed,
+    SUM(titles_viewed * mean_percent_watched) /
+      NULLIF(SUM(titles_viewed), 0) AS weighted_watch_share
+  FROM passport
+  GROUP BY 1, 2
+")
+
+# Define the eligible individual population and five feature years.
+dbExecute(con, "
+  CREATE OR REPLACE TEMP TABLE eligible_population AS
+  SELECT
+    \"Constituent ID\" AS constituent_id,
+    \"Spouse Constituent ID\" AS spouse_id,
+    \"Primary Constituent Type\" AS primary_type
+  FROM constituents
+  WHERE COALESCE(\"Primary Constituent Type\", '') <> 'Organization'
+    AND COALESCE(\"Constituent ID\", '') <> 'SYN-ORPHAN'
+")
+
+dbExecute(con, "
+  CREATE OR REPLACE TEMP TABLE feature_grid AS
+  SELECT population.*, years.feature_fy
+  FROM eligible_population AS population
+  CROSS JOIN (
+    SELECT range::INTEGER AS feature_fy
+    FROM range(2021, 2026)
+  ) AS years
+")
+
+# Calculate cumulative campaign history through each feature year.
+dbExecute(con, "
+  CREATE OR REPLACE TEMP TABLE campaign_history AS
+  SELECT
+    grid.constituent_id,
+    grid.feature_fy,
+    COALESCE(SUM(campaign.solicitation_count), 0) AS cumulative_solicitation_count,
+    COALESCE(SUM(campaign.response_rows), 0) AS prior_response_count
+  FROM feature_grid AS grid
+  LEFT JOIN campaign_fy AS campaign
+    ON grid.constituent_id = campaign.constituent_id
+   AND campaign.fiscal_year <= grid.feature_fy
+  GROUP BY 1, 2
+")
+
+# Use legacy gifts for household history and recency, not duplicated dollar amounts.
+dbExecute(con, "
+  CREATE OR REPLACE TEMP TABLE legacy_history AS
+  WITH links AS (
+    SELECT ta_account_id, gift_date, constituent_id_1 AS constituent_id FROM legacy UNION ALL
+    SELECT ta_account_id, gift_date, constituent_id_2 FROM legacy UNION ALL
+    SELECT ta_account_id, gift_date, constituent_id_3 FROM legacy UNION ALL
+    SELECT ta_account_id, gift_date, constituent_id_4 FROM legacy UNION ALL
+    SELECT ta_account_id, gift_date, constituent_id_5 FROM legacy UNION ALL
+    SELECT ta_account_id, gift_date, constituent_id_6 FROM legacy UNION ALL
+    SELECT ta_account_id, gift_date, constituent_id_7 FROM legacy
+  )
+  SELECT
+    constituent_id,
+    COUNT(DISTINCT ta_account_id) AS legacy_household_gift_links,
+    MAX(
+      CASE
+        WHEN MONTH(gift_date) >= 7 THEN YEAR(gift_date) + 1
+        ELSE YEAR(gift_date)
+      END
+    ) AS legacy_most_recent_fy
+  FROM links
+  WHERE constituent_id IS NOT NULL
+  GROUP BY 1
+")
+
+# Calculate giving history using only data available through the feature year.
+dbExecute(con, "
+  CREATE OR REPLACE TEMP TABLE giving_history AS
+  SELECT
+    grid.constituent_id,
+    grid.feature_fy,
+    COALESCE(SUM(giving.direct_amount), 0) AS cumulative_direct_amount,
+    COALESCE(SUM(giving.soft_amount), 0) AS cumulative_soft_credit_amount,
+    COALESCE(SUM(giving.recognized_amount), 0) AS cumulative_recognized_amount,
+    COALESCE(SUM(giving.direct_payment_count), 0) AS cumulative_direct_payment_count,
+    COALESCE(SUM(giving.soft_credit_count), 0) AS cumulative_soft_credit_count,
+    COALESCE(SUM(giving.direct_payment_count + giving.soft_credit_count), 0) AS cumulative_gift_count,
+    COUNT(DISTINCT giving.fiscal_year) AS active_giving_years,
+    MAX(giving.fiscal_year) AS modern_most_recent_fy
+  FROM feature_grid AS grid
+  LEFT JOIN giving_fy AS giving
+    ON grid.constituent_id = giving.constituent_id
+   AND giving.fiscal_year <= grid.feature_fy
+  GROUP BY 1, 2
+")
+
+# Create one row per constituent and feature year. Giving in t + 1 defines the target.
+dbExecute(con, "
+  CREATE OR REPLACE TEMP TABLE donor_year AS
+  SELECT
+    grid.constituent_id,
+    grid.spouse_id,
+    grid.primary_type,
+    grid.feature_fy,
+    grid.feature_fy + 1 AS outcome_fy,
+    COALESCE(current_giving.recognized_amount, 0) AS current_recognized_amount,
+    COALESCE(current_giving.direct_amount, 0) AS current_direct_amount,
+    COALESCE(current_giving.soft_amount, 0) AS current_soft_amount,
+    COALESCE(current_giving.direct_payment_count, 0) AS current_direct_payment_count,
+    COALESCE(current_giving.soft_credit_count, 0) AS current_soft_credit_count,
+    CASE
+      WHEN COALESCE(current_giving.recognized_amount, 0) > 0 THEN 1
+      ELSE 0
+    END AS donated_current_fy,
+    history.cumulative_direct_amount,
+    history.cumulative_soft_credit_amount,
+    history.cumulative_recognized_amount,
+    history.cumulative_direct_payment_count,
+    history.cumulative_soft_credit_count,
+    history.cumulative_gift_count,
+    history.active_giving_years,
+    grid.feature_fy - CASE
+      WHEN history.modern_most_recent_fy IS NULL THEN legacy.legacy_most_recent_fy
+      WHEN legacy.legacy_most_recent_fy IS NULL THEN history.modern_most_recent_fy
+      ELSE GREATEST(history.modern_most_recent_fy, legacy.legacy_most_recent_fy)
+    END AS years_since_giving,
+    COALESCE(legacy.legacy_household_gift_links, 0) AS legacy_household_gift_links,
+    COALESCE(campaign.solicitation_count, 0) AS solicitation_count,
+    COALESCE(campaign.distinct_marketing_codes, 0) AS distinct_marketing_codes,
+    COALESCE(campaign.response_rows, 0) AS response_rows,
+    campaign_total.cumulative_solicitation_count,
+    campaign_total.prior_response_count,
+    CASE WHEN passport.constituent_id IS NULL THEN 0 ELSE 1 END AS observed_passport,
+    COALESCE(passport.titles_viewed, 0) AS titles_viewed,
+    COALESCE(passport.genres_viewed, 0) AS genres_viewed,
+    passport.weighted_watch_share,
+    CASE
+      WHEN COALESCE(next_giving.recognized_amount, 0) > 0 THEN 1
+      ELSE 0
+    END AS donated_next_fy,
+    COALESCE(next_giving.recognized_amount, 0) AS recognized_amount_next_fy
+  FROM feature_grid AS grid
+  LEFT JOIN giving_fy AS current_giving
+    ON grid.constituent_id = current_giving.constituent_id
+   AND grid.feature_fy = current_giving.fiscal_year
+  LEFT JOIN giving_history AS history
+    ON grid.constituent_id = history.constituent_id
+   AND grid.feature_fy = history.feature_fy
+  LEFT JOIN campaign_fy AS campaign
+    ON grid.constituent_id = campaign.constituent_id
+   AND grid.feature_fy = campaign.fiscal_year
+  LEFT JOIN campaign_history AS campaign_total
+    ON grid.constituent_id = campaign_total.constituent_id
+   AND grid.feature_fy = campaign_total.feature_fy
+  LEFT JOIN legacy_history AS legacy
+    ON grid.constituent_id = legacy.constituent_id
+  LEFT JOIN passport_fy AS passport
+    ON grid.constituent_id = passport.constituent_id
+   AND grid.feature_fy = passport.fiscal_year
+  LEFT JOIN giving_fy AS next_giving
+    ON grid.constituent_id = next_giving.constituent_id
+   AND grid.feature_fy + 1 = next_giving.fiscal_year
+")
+
+donor_data_raw <- dbGetQuery(
+  con,
+  "SELECT * FROM donor_year ORDER BY feature_fy, constituent_id"
+)
+```
+
+## Dataset size, target, and predictors
+
+The resulting raw modeling dataset has the following dimensions.
+
+```{r}
+#| label: dataset-dimensions
+
+dataset_dimensions <- data.frame(
+  measurement = c("Rows", "Columns"),
+  value = c(nrow(donor_data_raw), ncol(donor_data_raw))
+)
+
+kable(
+  dataset_dimensions,
+  col.names = c("Measurement", "Value"),
+  caption = "Size of the constituent-year modeling dataset",
+  format.args = list(big.mark = ",")
+)
+```
+
+The target is `donated_next_fy`. It records whether recognized giving is positive in the fiscal year after the feature year. `recognized_amount_next_fy` is another future outcome and is excluded from the predictors. Identifiers and timing fields are also excluded from the predictor list.
+
+```{r}
+#| label: target-and-predictors
+
+target_name <- "donated_next_fy"
+
+excluded_from_predictors <- c(
+  "constituent_id",
+  "spouse_id",
+  "feature_fy",
+  "outcome_fy",
+  "recognized_amount_next_fy"
+)
+
+raw_predictor_names <- setdiff(
+  names(donor_data_raw),
+  c(target_name, excluded_from_predictors)
+)
+
+planned_predictor_names <- c(raw_predictor_names, "no_giving_history")
+
+variable_roles <- data.frame(
+  role = c("Target", "Predictors", "Excluded identifiers/timing/future outcome"),
+  variables = c(
+    target_name,
+    paste(planned_predictor_names, collapse = ", "),
+    paste(excluded_from_predictors, collapse = ", ")
+  )
+)
+
+kable(
+  variable_roles,
+  col.names = c("Role", "Variables"),
+  caption = "Variables and their modeling roles"
+)
+```
+
+## Existing cleaning decisions to preserve
+
+The modeling data will be rebuilt from the original CSV files using the rules already established in the EDA:
+
+- Begin with eligible individual constituents so that people with no prior gifts remain in the scoring population.
+- Exclude organization records and the unmatched `SYN-ORPHAN` identifier from person-level features and targets.
+- Remove the 79 exact duplicate soft-credit rows before aggregation.
+- Use only positive direct-payment and soft-credit amounts in recognized giving.
+- Recalculate fiscal years from payment and credit dates using the July-to-June definition.
+- Aggregate each fact table to constituent-fiscal-year level before joining to prevent many-to-many row multiplication.
+- Retain repeated campaign nonresponses as exposure counts because they may represent legitimate solicitations.
+- Treat missing Passport rows as "not observed" and keep a separate observation indicator.
+- Use legacy household gifts only for linked-history and recency features. Do not assign the same legacy dollar amount to every linked household member.
+- Keep spouse-linked constituents together whenever resampling is donor-based. The spouse identifier is a grouping field, not a predictor.
+- Exclude current snapshot fields such as `Age`, `Sustainer PBS Utah`, `Annual Giving Group`, and `Major Donor Class PBS Utah` from historical models unless a valid historical as-of date can be established.
+
+## Missing values and duplicates
+
+```{r}
+#| label: check-missing-and-duplicates
+
+missing_before <- data.frame(
+  variable = names(donor_data_raw),
+  missing_values = unname(
+    vapply(donor_data_raw, function(x) sum(is.na(x)), numeric(1))
+  )
+) |>
+  filter(missing_values > 0) |>
+  mutate(missing_percent = missing_values / nrow(donor_data_raw))
+
+soft_credit_duplicates <- dbGetQuery(con, "
+  SELECT
+    (SELECT COUNT(*) FROM soft_credits) -
+    (SELECT COUNT(*) FROM (SELECT DISTINCT * FROM soft_credits)) AS duplicate_rows
+")$duplicate_rows
+
+duplicate_key_count <- donor_data_raw |>
+  count(constituent_id, feature_fy) |>
+  filter(n > 1) |>
+  nrow()
+
+duplicate_checks <- data.frame(
+  check = c(
+    "Exact duplicate raw soft-credit rows",
+    "Duplicate constituent-feature-year keys",
+    "Exact duplicate modeling rows"
+  ),
+  duplicate_rows = c(
+    soft_credit_duplicates,
+    duplicate_key_count,
+    sum(duplicated(donor_data_raw))
+  )
+)
+
+kable(
+  missing_before |>
+    mutate(
+      missing_values = comma(missing_values),
+      missing_percent = percent(missing_percent, accuracy = 0.1)
+    ),
+  col.names = c("Variable", "Missing values", "Missing percent"),
+  caption = "Missing values before final type conversion and structural cleaning"
+)
+
+kable(
+  duplicate_checks |>
+    mutate(duplicate_rows = comma(duplicate_rows)),
+  col.names = c("Check", "Duplicate rows"),
+  caption = "Duplicate checks"
+)
+```
+
+The missing values have specific meanings. A missing spouse ID means that no spouse link is recorded, so it is left missing and excluded from the model. Missing `years_since_giving` means that the constituent has no giving history. I preserve that information in a new indicator and use zero only as a paired numeric placeholder. Missing `weighted_watch_share` is changed to zero only after retaining `observed_passport`, which separates unobserved constituent-years from observed viewing.
+
+The exact duplicate soft credits were already removed in `soft_clean`. The checks also confirm whether the final constituent-year key or complete modeling rows are duplicated.
+
+## Final cleaning and data types
+
+The target and categorical predictors are converted to factors. The `no_giving_history` indicator prevents the numeric placeholder for recency from being confused with a true current-year donor.
+
+```{r}
+#| label: clean-and-convert-types
+
+donor_data <- donor_data_raw |>
+  mutate(
+    primary_type = factor(primary_type),
+    donated_current_fy = factor(
+      if_else(donated_current_fy == 1, "yes", "no"),
+      levels = c("no", "yes")
+    ),
+    observed_passport = factor(
+      if_else(observed_passport == 1, "yes", "no"),
+      levels = c("no", "yes")
+    ),
+    donated_next_fy = factor(
+      if_else(donated_next_fy == 1, "yes", "no"),
+      levels = c("no", "yes")
+    ),
+    no_giving_history = factor(
+      if_else(is.na(years_since_giving), "yes", "no"),
+      levels = c("no", "yes")
+    ),
+    years_since_giving = coalesce(years_since_giving, 0),
+    weighted_watch_share = coalesce(weighted_watch_share, 0)
+  )
+
+predictor_names <- setdiff(
+  names(donor_data),
+  c(target_name, excluded_from_predictors)
+)
+
+cleaning_summary <- data.frame(
+  item = c(
+    "Prepared rows",
+    "Prepared columns",
+    "Predictor variables",
+    "Missing predictor values after cleaning"
+  ),
+  value = c(
+    nrow(donor_data),
+    ncol(donor_data),
+    length(predictor_names),
+    sum(is.na(donor_data[predictor_names]))
+  )
+)
+
+kable(
+  cleaning_summary,
+  col.names = c("Item", "Value"),
+  caption = "Prepared modeling data",
+  format.args = list(big.mark = ",")
+)
+```
+
+The following checks verify the analytical grain, complete feature-year panel, fiscal-year alignment, and outcome prevalence before any model is fit.
+
+```{r}
+#| label: validate-modeling-data
+
+eligible_constituents <- n_distinct(donor_data$constituent_id)
+
+validation_checks <- data.frame(
+  check = c(
+    "Rows equal eligible constituents x five feature years",
+    "Every constituent has five feature-year rows",
+    "Feature years are FY2021-FY2025",
+    "Outcome years are FY2022-FY2026",
+    "Target contains both classes in every year",
+    "No negative amount or count predictors",
+    "No missing predictor values after cleaning"
+  ),
+  passed = c(
+    nrow(donor_data) == eligible_constituents * 5,
+    all(count(donor_data, constituent_id)$n == 5),
+    identical(sort(unique(donor_data$feature_fy)), 2021:2025),
+    identical(sort(unique(donor_data$outcome_fy)), 2022:2026),
+    all(table(donor_data$feature_fy, donor_data$donated_next_fy) > 0),
+    all(donor_data |> select(where(is.numeric), -feature_fy, -outcome_fy) >= 0),
+    sum(is.na(donor_data[predictor_names])) == 0
+  )
+)
+
+target_by_year <- donor_data |>
+  group_by(feature_fy, outcome_fy) |>
+  summarise(
+    rows = n(),
+    donors = sum(donated_next_fy == "yes"),
+    donation_rate = mean(donated_next_fy == "yes"),
+    .groups = "drop"
+  )
+
+stopifnot(all(validation_checks$passed))
+
+kable(
+  validation_checks |>
+    mutate(passed = if_else(passed, "Pass", "Fail")),
+  col.names = c("Validation check", "Result"),
+  caption = "Modeling-dataset validation checks"
+)
+
+kable(
+  target_by_year |>
+    mutate(
+      feature_fy = paste0("FY", feature_fy),
+      outcome_fy = paste0("FY", outcome_fy),
+      rows = comma(rows),
+      donors = comma(donors),
+      donation_rate = percent(donation_rate, accuracy = 0.1)
+    ),
+  col.names = c(
+    "Feature year", "Outcome year", "Rows", "Next-year donors", "Donation rate"
+  ),
+  caption = "Outcome prevalence by forecasting year"
+)
+```
+
+## Training and test split
+
+I set the requested seed for reproducibility. Instead of randomly splitting rows, I use the time-based split recommended by the EDA. Each constituent has five feature-year rows, so four development years create an exact 80% training set and FY2025 creates an exact 20% test set. This design also prevents future-year information from being used to select a model for an earlier year.
+
+The test set predicts the complete FY2026 outcome. I create it here but do not use its target values for the benchmark or any model selection.
+
+```{r}
+#| label: train-test-split
+
+set.seed(123)
+
+training_data <- donor_data |>
+  filter(feature_fy %in% 2021:2024)
+
+testing_data <- donor_data |>
+  filter(feature_fy == 2025)
+
+split_summary <- data.frame(
+  dataset = c("Training", "Testing"),
+  feature_years = c("FY2021-FY2024", "FY2025"),
+  rows = c(nrow(training_data), nrow(testing_data)),
+  columns = c(ncol(training_data), ncol(testing_data)),
+  share = c(nrow(training_data), nrow(testing_data)) / nrow(donor_data)
+)
+
+stopifnot(
+  nrow(training_data) + nrow(testing_data) == nrow(donor_data),
+  nrow(training_data) / nrow(donor_data) == 0.80,
+  nrow(testing_data) / nrow(donor_data) == 0.20,
+  length(intersect(
+    paste(training_data$constituent_id, training_data$feature_fy),
+    paste(testing_data$constituent_id, testing_data$feature_fy)
+  )) == 0
+)
+
+kable(
+  split_summary |>
+    mutate(
+      rows = comma(rows),
+      share = percent(share, accuracy = 0.1)
+    ),
+  col.names = c("Dataset", "Feature years", "Rows", "Columns", "Share"),
+  caption = "Time-based 80/20 training and test split"
+)
+```
+
+The training data contain FY2021 through FY2024 features and will be used for all model development. The test data contain FY2025 features and will remain untouched until the final model evaluation.
+
+# Benchmark Model
+
+Because `donated_next_fy` is a binary outcome, the benchmark predicts the majority class from the training data. This is intentionally simple. A useful model should perform better than a rule that gives every constituent the same prediction.
+
+The benchmark is compared with expanding-window validation inside the training period. For each fold, the benchmark learns the majority class from earlier feature years and predicts that class for the next feature year. The FY2025 test rows are not used.
+
+```{r}
+#| label: benchmark-model
+
+majority_class <- function(target) {
+  counts <- table(target)
+  names(counts)[which.max(counts)]
+}
+
+score_majority_baseline <- function(data, validation_year) {
+  fold_training <- data |>
+    filter(feature_fy < validation_year)
+
+  fold_validation <- data |>
+    filter(feature_fy == validation_year)
+
+  predicted_class <- majority_class(fold_training$donated_next_fy)
+  truth <- fold_validation$donated_next_fy
+  prediction <- factor(
+    rep(predicted_class, length(truth)),
+    levels = levels(truth)
+  )
+
+  true_positive <- sum(truth == "yes" & prediction == "yes")
+  true_negative <- sum(truth == "no" & prediction == "no")
+  false_positive <- sum(truth == "no" & prediction == "yes")
+  false_negative <- sum(truth == "yes" & prediction == "no")
+
+  accuracy <- (true_positive + true_negative) / length(truth)
+  sensitivity <- ifelse(
+    true_positive + false_negative == 0,
+    NA_real_,
+    true_positive / (true_positive + false_negative)
+  )
+  specificity <- ifelse(
+    true_negative + false_positive == 0,
+    NA_real_,
+    true_negative / (true_negative + false_positive)
+  )
+
+  data.frame(
+    training_feature_years = ifelse(
+      validation_year == 2022,
+      "FY2021",
+      paste0("FY2021-FY", validation_year - 1)
+    ),
+    validation_feature_year = paste0("FY", validation_year),
+    validation_outcome_year = paste0("FY", validation_year + 1),
+    majority_prediction = predicted_class,
+    validation_rows = nrow(fold_validation),
+    accuracy = accuracy,
+    sensitivity = sensitivity,
+    specificity = specificity,
+    balanced_accuracy = mean(c(sensitivity, specificity), na.rm = TRUE)
+  )
+}
+
+benchmark_cv <- bind_rows(
+  lapply(2022:2024, function(year) {
+    score_majority_baseline(training_data, year)
+  })
+)
+
+benchmark_class <- majority_class(training_data$donated_next_fy)
+
+benchmark_summary <- benchmark_cv |>
+  summarise(
+    majority_prediction = benchmark_class,
+    mean_accuracy = mean(accuracy),
+    mean_sensitivity = mean(sensitivity),
+    mean_specificity = mean(specificity),
+    mean_balanced_accuracy = mean(balanced_accuracy)
+  )
+
+kable(
+  benchmark_cv |>
+    mutate(
+      validation_rows = comma(validation_rows),
+      across(
+        c(accuracy, sensitivity, specificity, balanced_accuracy),
+        ~ percent(.x, accuracy = 0.1)
+      )
+    ),
+  col.names = c(
+    "Training feature years",
+    "Validation feature year",
+    "Validation outcome year",
+    "Predicted class",
+    "Validation rows",
+    "Accuracy",
+    "Sensitivity",
+    "Specificity",
+    "Balanced accuracy"
+  ),
+  caption = "Majority-class benchmark using training-period temporal validation"
+)
+
+kable(
+  benchmark_summary |>
+    mutate(
+      across(
+        c(mean_accuracy, mean_sensitivity, mean_specificity, mean_balanced_accuracy),
+        ~ percent(.x, accuracy = 0.1)
+      )
+    ),
+  col.names = c(
+    "Majority prediction",
+    "Mean accuracy",
+    "Mean sensitivity",
+    "Mean specificity",
+    "Mean balanced accuracy"
+  ),
+  caption = "Average cross-validation performance of the benchmark"
+)
+```
+
+The benchmark is useful because it shows how misleading accuracy can be for an imbalanced outcome. Predicting the majority class can produce fairly high accuracy while finding none of the actual next-year donors. Its sensitivity is therefore zero and its balanced accuracy is 50%.
+
+The candidate models are therefore compared on PR-AUC, calibration, and lift in addition to balanced accuracy, because the business needs useful probabilities and prioritized outreach lists rather than only class labels.
+
+# Feature Engineering
+
+All engineered features use information available by the end of feature fiscal year *t*. No transformation uses the next-year outcome. The final feature set contains:
+
+- A lifecycle segment for retention, reactivation, or acquisition based only on giving history through fiscal year *t*.
+- Flexible recency bands instead of assuming a one-unit linear effect for `years_since_giving`.
+- `log1p()` transformations for highly skewed amount and count features.
+- Separate indicators and amounts for current direct giving and current soft-credit giving.
+- Cumulative giving frequency, active giving years, and average recognized amount per active year.
+- Prior response rate calculated with a safe denominator, alongside raw solicitation and response counts.
+- A Passport observation indicator kept separate from titles viewed, genres viewed, and watch share.
+- An indicator for a linked spouse or household history, used carefully so that identifiers themselves do not enter the model.
+
+Continuous amounts and counts are transformed with `log1p()`, which preserves zero while reducing right skew. Lifecycle is defined as retention when the constituent gave in the feature year, acquisition when neither modern nor linked legacy history exists, and reactivation otherwise. Identifiers, spouse IDs, fiscal-year labels, and the future recognized amount are excluded from the design matrix. Categorical variables are one-hot encoded for the linear models; random forest uses the same information as factors.
+
+# Model Training and Cross-Validation
+
+The final evaluation follows the forecasting direction. Rows with FY2025 features, which predict the complete FY2026 outcome, are held out from model selection, tuning, and threshold choice. Development uses three expanding-window folds:
+
+1. Train on FY2021 features and validate on FY2022 features.
+2. Train on FY2021--FY2022 and validate on FY2023.
+3. Train on FY2021--FY2023 and validate on FY2024.
+
+The candidate models are:
+
+1. Logistic regression as an interpretable statistical model.
+2. Elastic-net logistic regression to control instability from correlated giving features.
+3. Random forest to capture nonlinear effects and interactions without manually specifying all of them.
+
+All candidates use the same folds and predictors. Elastic-net tuning holds alpha at 0.5 and compares eight lambda values from 0.1 through 0.0001. Random-forest tuning compares `mtry` values of 7 and 14 with minimum node sizes of 25 and 100, using 75 trees per development fit. This modest grid makes the comparison computationally feasible on nearly one million constituent-year rows. The final forest would use 300 trees with the selected structural settings.
+
+```{r}
+#| label: train-and-cross-validate
+#| results: hide
+
+# Preserve the freshly rebuilt and validated data for the fully reproducible
+# modeling script used by this report.
+dir.create(file.path(project_root, "work"), showWarnings = FALSE, recursive = TRUE)
+saveRDS(
+  list(
+    donor_data = donor_data,
+    benchmark_cv = benchmark_cv,
+    benchmark_summary = benchmark_summary,
+    duplicate_checks = duplicate_checks,
+    missing_before = missing_before
+  ),
+  file.path(project_root, "work", "prepared_modeling.rds"),
+  compress = FALSE
+)
+
+source(
+  file.path(project_root, "work", "run_models.R"),
+  local = knitr::knit_global()
+)
+```
+
+```{r}
+#| label: temporal-fold-design
+
+fold_design <- data.frame(
+  fold = 1:3,
+  training_features = c("FY2021", "FY2021-FY2022", "FY2021-FY2023"),
+  validation_features = paste0("FY", 2022:2024),
+  predicted_outcome = paste0("FY", 2023:2025)
+)
+
+kable(
+  fold_design,
+  col.names = c("Fold", "Training feature years", "Validation feature year", "Outcome predicted"),
+  caption = "Expanding-window development folds"
+)
+```
+
+# Model Comparison
+
+PR-AUC is the selection metric because donors are the minority class and the fundraising use case depends on ranking positives near the top. For each tunable model, its configuration is first selected by mean validation PR-AUC; the three model families are then compared using those selected configurations. ROC-AUC, Brier score, log loss, and balanced accuracy at 0.50 are secondary diagnostics and do not override the PR-AUC selection rule.
+
+```{r}
+#| label: compare-models
+
+comparison_display <- model_comparison |>
+  transmute(
+    Model = model,
+    Configuration = config,
+    `Mean PR-AUC` = mean_pr_auc,
+    `PR-AUC SD` = sd_pr_auc,
+    `Mean ROC-AUC` = mean_roc_auc,
+    `Mean Brier` = mean_brier,
+    `Mean log loss` = mean_log_loss,
+    `Balanced accuracy at 0.50` = mean_balanced_accuracy
+  )
+
+kable(
+  comparison_display,
+  digits = 3,
+  caption = "Expanding-window validation results used for model selection"
+)
+
+ggplot(
+  cv_fold_metrics,
+  aes(x = factor(validation_year), y = pr_auc, color = model, group = model)
+) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 2.5) +
+  scale_y_continuous(labels = number_format(accuracy = 0.01)) +
+  labs(
+    title = "Validation PR-AUC by temporal fold",
+    x = "Validation feature year",
+    y = "PR-AUC",
+    color = "Model"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom")
+```
+
+The selected model is **`r selected_model`** (`r selected_config`), with mean validation PR-AUC `r number(model_comparison$mean_pr_auc[1], accuracy = 0.001)`. Its advantage is narrow: `r number(model_comparison$mean_pr_auc[1] - model_comparison$mean_pr_auc[2], accuracy = 0.001)` PR-AUC above the runner-up. The choice follows the prespecified rule, but the small margin means the result should be monitored rather than interpreted as proof that this family will always dominate.
+
+## Development-only classification threshold
+
+After selecting the model family, I pool its out-of-time predictions from the three development folds and choose the probability cutoff that maximizes balanced accuracy over thresholds from 0.05 to 0.70 in 0.01 increments. This uses no FY2025 feature rows or FY2026 outcomes. The selected cutoff is **`r number(selected_threshold, accuracy = 0.01)`**.
+
+```{r}
+#| label: threshold-selection
+
+ggplot(threshold_results, aes(threshold, balanced_accuracy)) +
+  geom_line(color = "#2C7FB8", linewidth = 0.8) +
+  geom_vline(
+    xintercept = selected_threshold,
+    linetype = "dashed",
+    color = "#D95F0E"
+  ) +
+  scale_x_continuous(labels = number_format(accuracy = 0.01)) +
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
+  labs(
+    title = "Classification threshold selected on development predictions",
+    subtitle = paste0("Dashed line: selected threshold = ", selected_threshold),
+    x = "Probability threshold",
+    y = "Balanced accuracy"
+  ) +
+  theme_minimal(base_size = 11)
+```
+
+# Best Model Evaluation
+
+The selected logistic model is refit on all FY2021--FY2024 development rows and evaluated once on the 196,165 FY2025 feature rows. These rows predict FY2026 donations. No test result is used to change the model, hyperparameters, features, or cutoff.
+
+```{r}
+#| label: evaluate-best-model
+
+overall_metric_table <- final_test_metrics |>
+  transmute(
+    Model = model,
+    Configuration = configuration,
+    Threshold = classification_threshold,
+    `PR-AUC` = pr_auc,
+    `ROC-AUC` = roc_auc,
+    `Balanced accuracy` = balanced_accuracy,
+    `Brier score` = brier,
+    `Log loss` = log_loss
+  )
+
+kable(
+  overall_metric_table,
+  digits = 3,
+  caption = "One-time FY2026 test performance"
+)
+```
+
+The test PR-AUC is `r number(final_test_metrics$pr_auc, accuracy = 0.001)`, ROC-AUC is `r number(final_test_metrics$roc_auc, accuracy = 0.001)`, and balanced accuracy at the development-selected cutoff is `r percent(final_test_metrics$balanced_accuracy, accuracy = 0.1)`. The Brier score is `r number(final_test_metrics$brier, accuracy = 0.001)` and log loss is `r number(final_test_metrics$log_loss, accuracy = 0.001)`.
+
+## Calibration and lift
+
+Calibration is reported with an intercept and slope from a test-only diagnostic regression plus expected calibration error (ECE) across equal-count probability bins. Ideal values are intercept 0, slope 1, and ECE 0. These diagnostics evaluate the frozen model; they are not used to recalibrate it.
+
+```{r}
+#| label: calibration-results
+
+kable(
+  calibration_metrics_table |>
+    mutate(
+      lifecycle = tools::toTitleCase(lifecycle),
+      across(where(is.numeric), ~ round(.x, 3))
+    ),
+  col.names = c("Group", "Calibration intercept", "Calibration slope", "ECE"),
+  caption = "FY2026 calibration diagnostics overall and by lifecycle"
+)
+
+calibration_plot
+```
+
+The overall calibration slope of `r number(calibration_metrics_table$calibration_slope[1], accuracy = 0.01)` is close to 1, but the positive intercept (`r number(calibration_metrics_table$calibration_intercept[1], accuracy = 0.01)`) and ECE of `r percent(calibration_metrics_table$expected_calibration_error[1], accuracy = 0.1)` show material underprediction in parts of the score range. The lifecycle diagnostics reveal much larger probability-scale error for acquisition and a nearly flat calibration relationship for reactivation. The probabilities should therefore be treated primarily as ranking scores unless group-specific recalibration is validated on future data.
+
+```{r}
+#| label: lift-results
+
+kable(
+  lift_table |>
+    mutate(
+      mean_probability = percent(mean_probability, accuracy = 0.1),
+      donation_rate = percent(donation_rate, accuracy = 0.1),
+      lift = number(lift, accuracy = 0.01),
+      rows = comma(rows),
+      donors = comma(donors)
+    ),
+  col.names = c(
+    "Ranked decile", "Rows", "Mean score", "Donation rate", "Donors", "Lift"
+  ),
+  caption = "FY2026 lift by ranked score decile"
+)
+
+lift_plot
+```
+
+## Outreach-capacity performance
+
+Capacity metrics rank all test constituents by score and contact the top 5%, 10%, or 20%. Precision is the share of contacted constituents who donated; recall is the share of all FY2026 donors reached; lift compares contacted precision with the full test-set donation rate.
+
+```{r}
+#| label: overall-capacity-results
+
+kable(
+  capacity_table |>
+    mutate(
+      outreach_capacity = percent(outreach_capacity, accuracy = 1),
+      constituents_contacted = comma(constituents_contacted),
+      probability_cutoff = percent(probability_cutoff, accuracy = 0.1),
+      precision = percent(precision, accuracy = 0.1),
+      recall = percent(recall, accuracy = 0.1),
+      lift = number(lift, accuracy = 0.01)
+    ),
+  col.names = c(
+    "Capacity", "Contacted", "Score cutoff", "Precision", "Recall", "Lift"
+  ),
+  caption = "FY2026 overall performance at fixed outreach capacities"
+)
+```
+
+At 10% capacity, the frozen model contacts `r comma(capacity_table$constituents_contacted[2])` constituents, achieves `r percent(capacity_table$precision[2], accuracy = 0.1)` precision and `r percent(capacity_table$recall[2], accuracy = 0.1)` recall, and delivers `r number(capacity_table$lift[2], accuracy = 0.01)`x lift. Expanding to 20% raises recall to `r percent(capacity_table$recall[3], accuracy = 0.1)` while reducing precision to `r percent(capacity_table$precision[3], accuracy = 0.1)`.
+
+## Retention, reactivation, and acquisition
+
+The same frozen model and the same development-selected threshold are evaluated separately in each lifecycle group. PR-AUC must be interpreted relative to each group's donation rate.
+
+```{r}
+#| label: lifecycle-test-results
+
+kable(
+  subgroup_metrics |>
+    mutate(
+      lifecycle = tools::toTitleCase(as.character(lifecycle)),
+      rows = comma(rows),
+      donation_rate = percent(donation_rate, accuracy = 0.1),
+      across(c(pr_auc, roc_auc, brier, log_loss, balanced_accuracy), ~ round(.x, 3))
+    ),
+  col.names = c(
+    "Lifecycle", "Rows", "Donation rate", "PR-AUC", "ROC-AUC",
+    "Brier", "Log loss", "Balanced accuracy"
+  ),
+  caption = "FY2026 test metrics by lifecycle"
+)
+
+kable(
+  subgroup_capacity_table |>
+    mutate(
+      lifecycle = tools::toTitleCase(as.character(lifecycle)),
+      outreach_capacity = percent(outreach_capacity, accuracy = 1),
+      constituents_contacted = comma(constituents_contacted),
+      probability_cutoff = percent(probability_cutoff, accuracy = 0.1),
+      precision = percent(precision, accuracy = 0.1),
+      recall = percent(recall, accuracy = 0.1),
+      lift = number(lift, accuracy = 0.01)
+    ),
+  col.names = c(
+    "Lifecycle", "Capacity", "Contacted", "Score cutoff", "Precision", "Recall", "Lift"
+  ),
+  caption = "FY2026 within-lifecycle performance at fixed capacities"
+)
+```
+
+Retention has high absolute precision because its FY2026 donation rate is already `r percent(subgroup_metrics$donation_rate[subgroup_metrics$lifecycle == "retention"], accuracy = 0.1)`, but within-group lift is only about 1.17x. Reactivation ranking is weak: PR-AUC is `r number(subgroup_metrics$pr_auc[subgroup_metrics$lifecycle == "reactivation"], accuracy = 0.001)` against a `r percent(subgroup_metrics$donation_rate[subgroup_metrics$lifecycle == "reactivation"], accuracy = 0.1)` base rate, and lift remains between 1.10x and 1.18x. Acquisition ranking is strong: PR-AUC is `r number(subgroup_metrics$pr_auc[subgroup_metrics$lifecycle == "acquisition"], accuracy = 0.001)`, ROC-AUC is `r number(subgroup_metrics$roc_auc[subgroup_metrics$lifecycle == "acquisition"], accuracy = 0.001)`, and the top 10% reaches `r percent(subgroup_capacity_table$recall[subgroup_capacity_table$lifecycle == "acquisition" & subgroup_capacity_table$outreach_capacity == 0.10], accuracy = 0.1)` of acquisition donors at `r number(subgroup_capacity_table$lift[subgroup_capacity_table$lifecycle == "acquisition" & subgroup_capacity_table$outreach_capacity == 0.10], accuracy = 0.01)`x lift. Acquisition probability calibration is nevertheless poor, so those scores support ranking but not reliable individual donation probabilities.
+
+# Results and Business Recommendations
+
+The measured results support the following actions:
+
+1. **Use ranked capacity lists, not a universal probability interpretation.** At 10% overall capacity, the list has `r percent(capacity_table$precision[2], accuracy = 0.1)` precision, `r percent(capacity_table$recall[2], accuracy = 0.1)` recall, and `r number(capacity_table$lift[2], accuracy = 0.01)`x lift. If outreach cost permits, 20% capacity captures `r percent(capacity_table$recall[3], accuracy = 0.1)` of donors. Because calibration varies sharply by lifecycle, the capacity cutoff should be set from available staff or channel volume rather than treating a score as an exact probability.
+2. **Prioritize acquisition prospects with the model.** Acquisition shows the clearest incremental ranking value: the top 10% within that group produces `r number(subgroup_capacity_table$lift[subgroup_capacity_table$lifecycle == "acquisition" & subgroup_capacity_table$outreach_capacity == 0.10], accuracy = 0.01)`x lift and reaches `r percent(subgroup_capacity_table$recall[subgroup_capacity_table$lifecycle == "acquisition" & subgroup_capacity_table$outreach_capacity == 0.10], accuracy = 0.1)` of acquisition donors. Use the rank, not the raw probability, until acquisition calibration is improved and validated.
+3. **Treat retention as broad stewardship, with rank used mainly for sequencing.** Retention's high base rate makes precision high even without aggressive targeting, while within-retention lift is only about 1.17x. A narrow model-only retention list would omit many likely renewals; broad lower-cost stewardship followed by ranked higher-touch outreach is more consistent with the observed results.
+4. **Do not deploy the current score as the primary reactivation filter.** Reactivation PR-AUC is only `r number(subgroup_metrics$pr_auc[subgroup_metrics$lifecycle == "reactivation"], accuracy = 0.001)` and capacity lift is modest. Existing fundraiser knowledge or a separate reactivation experiment should take priority until better features or a dedicated model demonstrate stronger out-of-time lift.
+5. **Monitor by fiscal year and lifecycle before each reuse.** Track base rate, PR-AUC, lift at the actual capacity, Brier score, calibration slope/intercept, and ECE. Retrain with the newest complete year, but preserve the next year as an untouched temporal test. Model scores should support, not replace, fundraiser judgment.
+
+## Limitations
+
+- All records are synthetic. The numerical performance and recommendations cannot be assumed to transfer to real PBS Utah data.
+- Only three expanding-window validation folds are available, and the selected model's PR-AUC advantage over random forest is small.
+- The elastic-net and random-forest grids are intentionally modest for computational feasibility; a wider search could change their relative performance.
+- The target combines direct giving and soft-credit recognition for constituent prediction. It is not organizational cash revenue.
+- Solicitation and response variables are observational and targeted. Their predictive associations do not establish that solicitation causes a donation.
+- Missing Passport rows combine no viewing, no linked account, and no consent; the model cannot distinguish those states.
+- The global threshold maximizes development balanced accuracy, not net fundraising value. No contact-cost or gift-value objective was supplied.
+- Lifecycle calibration differs materially, especially for acquisition and reactivation. Group-specific recalibration or separate models require additional out-of-time evidence before deployment.

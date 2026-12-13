@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Abdullah Khan">
+<meta name="dcterms.date" content="2026-11-04">
+
+<title>Modeling Assignment: Next-Year Donor Prediction</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<style>
+body{margin:0;background:#fff;color:#243447;font:16px/1.65 system-ui,-apple-system,sans-serif}
+#quarto-content{max-width:1120px;margin:auto;padding:40px 28px}
+#quarto-margin-sidebar{border:1px solid #dce3e8;border-radius:8px;padding:18px 24px;margin-bottom:32px;background:#f7f9fb}
+#TOC ul{margin:4px 0;padding-left:24px}a{color:#176b91}h1,h2,h3{line-height:1.25;color:#17394d;margin-top:1.8em}
+h1.title{font-size:36px;margin:0}.subtitle{font-size:22px;color:#536574}
+.quarto-title-meta{display:flex;gap:60px}.quarto-title-meta-heading{font-size:12px;text-transform:uppercase;color:#61727e}
+.quarto-title-meta-contents p{margin-top:2px}.callout{border-left:4px solid #2687ad;background:#f0f7fb;padding:16px 20px;margin:22px 0}
+.callout-title-container{font-weight:700}.screen-reader-only{display:none}pre{background:#f4f6f8;padding:16px;border:1px solid #e0e5e8;border-radius:5px;overflow:auto;font-size:13px;line-height:1.5}
+code{font-family:ui-monospace,Menlo,monospace}p code,li code{background:#f0f2f4;padding:2px 4px}
+table{border-collapse:collapse;max-width:100%;display:block;overflow-x:auto;margin:20px 0;font-size:14px}
+th,td{padding:8px 12px;border-bottom:1px solid #dbe2e8;text-align:left}th{background:#eef3f6;font-weight:650}
+details{margin:16px 0}summary{cursor:pointer;color:#276783;font-weight:600}
+.figure-unavailable{border:1px dashed #a8b5be;padding:18px;background:#fafafa;color:#58646c;margin:20px 0}
+@media print{#quarto-margin-sidebar{display:none}body{font-size:11px}pre{white-space:pre-wrap;overflow-wrap:anywhere}details{display:block}h1,h2{break-after:avoid}}
+</style></head>
+
+<body class="quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#introduction-and-business-problem" id="toc-introduction-and-business-problem" class="nav-link active" data-scroll-target="#introduction-and-business-problem"><span class="header-section-number">1</span> Introduction and Business Problem</a>
+  <ul class="collapse">
+  <li><a href="#what-the-eda-established" id="toc-what-the-eda-established" class="nav-link" data-scroll-target="#what-the-eda-established"><span class="header-section-number">1.1</span> What the EDA established</a></li>
+  </ul></li>
+  <li><a href="#data-preparation" id="toc-data-preparation" class="nav-link" data-scroll-target="#data-preparation"><span class="header-section-number">2</span> Data Preparation</a>
+  <ul class="collapse">
+  <li><a href="#load-the-source-data" id="toc-load-the-source-data" class="nav-link" data-scroll-target="#load-the-source-data"><span class="header-section-number">2.1</span> Load the source data</a></li>
+  <li><a href="#build-the-constituent-year-dataset" id="toc-build-the-constituent-year-dataset" class="nav-link" data-scroll-target="#build-the-constituent-year-dataset"><span class="header-section-number">2.2</span> Build the constituent-year dataset</a></li>
+  <li><a href="#dataset-size-target-and-predictors" id="toc-dataset-size-target-and-predictors" class="nav-link" data-scroll-target="#dataset-size-target-and-predictors"><span class="header-section-number">2.3</span> Dataset size, target, and predictors</a></li>
+  <li><a href="#existing-cleaning-decisions-to-preserve" id="toc-existing-cleaning-decisions-to-preserve" class="nav-link" data-scroll-target="#existing-cleaning-decisions-to-preserve"><span class="header-section-number">2.4</span> Existing cleaning decisions to preserve</a></li>
+  <li><a href="#missing-values-and-duplicates" id="toc-missing-values-and-duplicates" class="nav-link" data-scroll-target="#missing-values-and-duplicates"><span class="header-section-number">2.5</span> Missing values and duplicates</a></li>
+  <li><a href="#final-cleaning-and-data-types" id="toc-final-cleaning-and-data-types" class="nav-link" data-scroll-target="#final-cleaning-and-data-types"><span class="header-section-number">2.6</span> Final cleaning and data types</a></li>
+  <li><a href="#training-and-test-split" id="toc-training-and-test-split" class="nav-link" data-scroll-target="#training-and-test-split"><span class="header-section-number">2.7</span> Training and test split</a></li>
+  </ul></li>
+  <li><a href="#benchmark-model" id="toc-benchmark-model" class="nav-link" data-scroll-target="#benchmark-model"><span class="header-section-number">3</span> Benchmark Model</a></li>
+  <li><a href="#feature-engineering" id="toc-feature-engineering" class="nav-link" data-scroll-target="#feature-engineering"><span class="header-section-number">4</span> Feature Engineering</a></li>
+  <li><a href="#model-training-and-cross-validation" id="toc-model-training-and-cross-validation" class="nav-link" data-scroll-target="#model-training-and-cross-validation"><span class="header-section-number">5</span> Model Training and Cross-Validation</a></li>
+  <li><a href="#model-comparison" id="toc-model-comparison" class="nav-link" data-scroll-target="#model-comparison"><span class="header-section-number">6</span> Model Comparison</a>
+  <ul class="collapse">
+  <li><a href="#development-only-classification-threshold" id="toc-development-only-classification-threshold" class="nav-link" data-scroll-target="#development-only-classification-threshold"><span class="header-section-number">6.1</span> Development-only classification threshold</a></li>
+  </ul></li>
+  <li><a href="#best-model-evaluation" id="toc-best-model-evaluation" class="nav-link" data-scroll-target="#best-model-evaluation"><span class="header-section-number">7</span> Best Model Evaluation</a>
+  <ul class="collapse">
+  <li><a href="#calibration-and-lift" id="toc-calibration-and-lift" class="nav-link" data-scroll-target="#calibration-and-lift"><span class="header-section-number">7.1</span> Calibration and lift</a></li>
+  <li><a href="#outreach-capacity-performance" id="toc-outreach-capacity-performance" class="nav-link" data-scroll-target="#outreach-capacity-performance"><span class="header-section-number">7.2</span> Outreach-capacity performance</a></li>
+  <li><a href="#retention-reactivation-and-acquisition" id="toc-retention-reactivation-and-acquisition" class="nav-link" data-scroll-target="#retention-reactivation-and-acquisition"><span class="header-section-number">7.3</span> Retention, reactivation, and acquisition</a></li>
+  </ul></li>
+  <li><a href="#results-and-business-recommendations" id="toc-results-and-business-recommendations" class="nav-link" data-scroll-target="#results-and-business-recommendations"><span class="header-section-number">8</span> Results and Business Recommendations</a>
+  <ul class="collapse">
+  <li><a href="#limitations" id="toc-limitations" class="nav-link" data-scroll-target="#limitations"><span class="header-section-number">8.1</span> Limitations</a></li>
+  </ul></li>
+  </ul>
+</nav>
+</div>
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Modeling Assignment: Next-Year Donor Prediction</h1>
+<p class="subtitle lead">PBS Utah Synthetic Donor Data</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Abdullah Khan </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">November 4, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Analysis design
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>All model and threshold choices use FY2021–FY2024 development data only. FY2025 features and their FY2026 outcomes are evaluated once, after model selection. The supplied records are synthetic, so the results demonstrate a workflow rather than expected performance on real PBS Utah donors.</p>
+</div>
+</div>
+<section id="introduction-and-business-problem" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Introduction and Business Problem</h1>
+<p>PBS Utah wants to use its constituent, giving, solicitation, and Passport engagement history to focus future fundraising effort. The business goal is to identify the individual constituents who are most likely to give in the next fiscal year. These predictions could help the organization prioritize outreach while still distinguishing among donor retention, donor reactivation, and new-donor acquisition.</p>
+<p>This is a binary classification problem. The target variable is <code>donated_next_fy</code>, which equals 1 when an eligible individual has positive recognized giving in fiscal year <em>t + 1</em> and equals 0 otherwise. Recognized giving includes positive direct payments and positive soft credits assigned to the individual after exact duplicate soft-credit rows are removed. This measure is appropriate for constituent prediction, but it is not a cash-revenue measure because adding soft credits to direct payments would double-count organizational revenue.</p>
+<p>The unit of analysis is one individual constituent in one feature fiscal year <em>t</em>. The available feature years are FY2021 through FY2025, and each row uses information available by the end of its feature year to predict giving in the following fiscal year. FY2026 is complete in the supplied synthetic data.</p>
+<p>The main modeling objective is to estimate a useful and well-calibrated probability of next-year giving. The final model should help rank constituents for outreach, not simply assign a yes/no label. Because the outcome is imbalanced, accuracy alone will not be an adequate measure of success.</p>
+<section id="what-the-eda-established" class="level2" data-number="1.1">
+<h2 data-number="1.1" class="anchored" data-anchor-id="what-the-eda-established"><span class="header-section-number">1.1</span> What the EDA established</h2>
+<p>The EDA produced 980,825 constituent-year rows for 196,165 eligible constituents. Every constituent has one row for each feature year from FY2021 through FY2025, and the analytical key has no duplicates. Across outcome years, the observed next-year donation rate ranged from 16.0% to 19.5%, so donors are the minority class.</p>
+<p>The main findings that guide this modeling plan are:</p>
+<ul>
+<li>Current-year giving is the strongest descriptive signal of next-year giving.</li>
+<li>Recency is not cleanly linear outside the current-donor group, so it should be modeled with bands or a flexible method.</li>
+<li>Positive recognized gift amounts are strongly right-skewed. The EDA reported a median of $60 and a 99th percentile of $600 among positive constituent-year amounts.</li>
+<li>Solicitation history is potentially predictive, but its relationship with giving is not causal because outreach was targeted.</li>
+<li>Passport observation is informative, but a missing constituent-year does not necessarily mean zero viewing. It may also mean no linked account or no consent.</li>
+<li>Direct-payment and soft-credit histories represent different relationships and should remain separate as well as combined.</li>
+<li>Retention, reactivation, and acquisition have different histories and base rates, so final performance should be reported for each group.</li>
+</ul>
+</section>
+</section>
+<section id="data-preparation" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Data Preparation</h1>
+<p>The source data are stored in the project-level <code>tables/</code> directory. The EDA reviewed nine synthetic tables covering constituents, modern payments, soft credits, campaign codes and solicitation history, Passport viewing, cultivation assignments, officer portfolios, and legacy household gifts. The modern payment period is FY2021 through FY2026, and fiscal years run from July through June.</p>
+<p>The modeling dataset is not one of the raw CSV files. It must be built by combining the source tables at the constituent-fiscal-year level. I use DuckDB from R because several of the CSV files are too large for spreadsheet software and do not need to be loaded into memory before aggregation.</p>
+<section id="load-the-source-data" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="load-the-source-data"><span class="header-section-number">2.1</span> Load the source data</h2>
+<p>The following code locates the project directory and registers the six source tables needed to reproduce the EDA modeling table. The other three supplied tables describe campaign codes and the separate cultivation program, but they are not required to define this prediction target or the current predictor set.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>root_candidates <span class="ot">&lt;-</span> <span class="fu">normalizePath</span>(<span class="fu">c</span>(<span class="st">"."</span>, <span class="st">".."</span>), <span class="at">mustWork =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>valid_root <span class="ot">&lt;-</span> <span class="fu">vapply</span>(</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  root_candidates,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">function</span>(path) <span class="fu">file.exists</span>(<span class="fu">file.path</span>(path, <span class="st">"tables"</span>, <span class="st">"unite_payments.csv"</span>)),</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">logical</span>(<span class="dv">1</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">any</span>(valid_root)) {</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stop</span>(<span class="st">"Could not find the project-level tables directory."</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>project_root <span class="ot">&lt;-</span> root_candidates[<span class="fu">which</span>(valid_root)[<span class="dv">1</span>]]</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>data_dir <span class="ot">&lt;-</span> <span class="fu">file.path</span>(project_root, <span class="st">"tables"</span>)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>con <span class="ot">&lt;-</span> <span class="fu">dbConnect</span>(<span class="fu">duckdb</span>(<span class="at">shared_home =</span> <span class="cn">FALSE</span>), <span class="at">dbdir =</span> <span class="st">":memory:"</span>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>sql_path <span class="ot">&lt;-</span> <span class="cf">function</span>(filename) {</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>  path <span class="ot">&lt;-</span> <span class="fu">normalizePath</span>(<span class="fu">file.path</span>(data_dir, filename), <span class="at">mustWork =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">gsub</span>(<span class="st">"'"</span>, <span class="st">"''"</span>, path)</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>register_csv <span class="ot">&lt;-</span> <span class="cf">function</span>(view_name, filename) {</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>  sql <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="fu">paste0</span>(</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>      <span class="st">"CREATE OR REPLACE VIEW %s AS "</span>,</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>      <span class="st">"SELECT * FROM read_csv_auto('%s', header = true, sample_size = -1, nullstr = '')"</span></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    view_name,</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sql_path</span>(filename)</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">dbExecute</span>(con, sql)</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>source_files <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>  <span class="at">constituents =</span> <span class="st">"constituents_w_memberships.csv"</span>,</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>  <span class="at">payments =</span> <span class="st">"unite_payments.csv"</span>,</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>  <span class="at">soft_credits =</span> <span class="st">"soft_credits.csv"</span>,</span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>  <span class="at">campaign_members =</span> <span class="st">"campaign_members.csv"</span>,</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>  <span class="at">passport =</span> <span class="st">"passport_viewing.csv"</span>,</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>  <span class="at">legacy =</span> <span class="st">"team_approach_legacy_payments.csv"</span></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a><span class="fu">invisible</span>(<span class="fu">mapply</span>(register_csv, <span class="fu">names</span>(source_files), source_files))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+<section id="build-the-constituent-year-dataset" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="build-the-constituent-year-dataset"><span class="header-section-number">2.2</span> Build the constituent-year dataset</h2>
+<p>This code follows the cleaning and timing rules established in the EDA. Each source is aggregated before the joins so that payment, campaign, Passport, and legacy rows do not multiply one another.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Remove exact duplicate soft-credit rows before calculating giving.</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dbExecute</span>(con, <span class="st">"</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="st">  CREATE OR REPLACE TEMP TABLE soft_clean AS</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="st">  SELECT DISTINCT * FROM soft_credits</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="st">"</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Aggregate positive direct payments by constituent and fiscal year.</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="fu">dbExecute</span>(con, <span class="st">"</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="st">  CREATE OR REPLACE TEMP TABLE direct_fy AS</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="st">  SELECT</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="st">    donor_id AS constituent_id,</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="st">    CASE</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="st">      WHEN MONTH(credit_date) &gt;= 7 THEN YEAR(credit_date) + 1</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="st">      ELSE YEAR(credit_date)</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="st">    END AS fiscal_year,</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="st">    SUM(payment_amount) AS direct_amount,</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="st">    COUNT(DISTINCT payment_id) AS direct_payment_count</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="st">  FROM payments</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="st">  WHERE payment_amount &gt; 0</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="st">  GROUP BY 1, 2</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="st">"</span>)</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="co"># Aggregate positive soft credits after removing the unmatched recipient.</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="fu">dbExecute</span>(con, <span class="st">"</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="st">  CREATE OR REPLACE TEMP TABLE soft_fy AS</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="st">  SELECT</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="st">    </span><span class="sc">\"</span><span class="st">Soft Credit Constituent ID</span><span class="sc">\"</span><span class="st"> AS constituent_id,</span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="st">    CASE</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="st">      WHEN MONTH(</span><span class="sc">\"</span><span class="st">Credit Date</span><span class="sc">\"</span><span class="st">) &gt;= 7 THEN YEAR(</span><span class="sc">\"</span><span class="st">Credit Date</span><span class="sc">\"</span><span class="st">) + 1</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="st">      ELSE YEAR(</span><span class="sc">\"</span><span class="st">Credit Date</span><span class="sc">\"</span><span class="st">)</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a><span class="st">    END AS fiscal_year,</span></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="st">    SUM(</span><span class="sc">\"</span><span class="st">Credit Amount</span><span class="sc">\"</span><span class="st">) AS soft_amount,</span></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="st">    COUNT(*) AS soft_credit_count</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="st">  FROM soft_clean</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="st">  WHERE </span><span class="sc">\"</span><span class="st">Credit Amount</span><span class="sc">\"</span><span class="st"> &gt; 0</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="st">    AND </span><span class="sc">\"</span><span class="st">Soft Credit Constituent ID</span><span class="sc">\"</span><span class="st"> &lt;&gt; 'SYN-ORPHAN'</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="st">  GROUP BY 1, 2</span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a><span class="st">"</span>)</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a><span class="co"># Keep direct and soft-credit giving separate while also calculating a combined amount.</span></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="fu">dbExecute</span>(con, <span class="st">"</span></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a><span class="st">  CREATE OR REPLACE TEMP TABLE giving_fy AS</span></span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a><span class="st">  SELECT</span></span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="st">    constituent_id,</span></span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a><span class="st">    fiscal_year,</span></span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a><span class="st">    SUM(direct_amount) AS direct_amount,</span></span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a><span class="st">    SUM(soft_amount) AS soft_amount,</span></span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a><span class="st">    SUM(direct_payment_count) AS direct_payment_count,</span></span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a><span class="st">    SUM(soft_credit_count) AS soft_credit_count,</span></span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a><span class="st">    SUM(direct_amount + soft_amount) AS recognized_amount</span></span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a><span class="st">  FROM (</span></span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT</span></span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a><span class="st">      constituent_id, fiscal_year, direct_amount,</span></span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a><span class="st">      0::DOUBLE AS soft_amount,</span></span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a><span class="st">      direct_payment_count,</span></span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a><span class="st">      0::BIGINT AS soft_credit_count</span></span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a><span class="st">    FROM direct_fy</span></span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a><span class="st">    UNION ALL</span></span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT</span></span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a><span class="st">      constituent_id, fiscal_year,</span></span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a><span class="st">      0::DOUBLE AS direct_amount,</span></span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a><span class="st">      soft_amount,</span></span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a><span class="st">      0::BIGINT AS direct_payment_count,</span></span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a><span class="st">      soft_credit_count</span></span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a><span class="st">    FROM soft_fy</span></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a><span class="st">  )</span></span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a><span class="st">  GROUP BY 1, 2</span></span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a><span class="st">"</span>)</span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a><span class="co"># Summarize solicitation activity by constituent and fiscal year.</span></span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a><span class="fu">dbExecute</span>(con, <span class="st">"</span></span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a><span class="st">  CREATE OR REPLACE TEMP TABLE campaign_fy AS</span></span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a><span class="st">  SELECT</span></span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a><span class="st">    constituent_id,</span></span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a><span class="st">    CASE</span></span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a><span class="st">      WHEN MONTH(campaign_start_date) &gt;= 7 THEN YEAR(campaign_start_date) + 1</span></span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a><span class="st">      ELSE YEAR(campaign_start_date)</span></span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a><span class="st">    END AS fiscal_year,</span></span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a><span class="st">    COUNT(*) AS solicitation_count,</span></span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a><span class="st">    COUNT(DISTINCT marketing_code) AS distinct_marketing_codes,</span></span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a><span class="st">    SUM(CASE WHEN responded THEN 1 ELSE 0 END) AS response_rows</span></span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a><span class="st">  FROM campaign_members</span></span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a><span class="st">  GROUP BY 1, 2</span></span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a><span class="st">"</span>)</span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a><span class="co"># Summarize Passport engagement and retain whether a record was observed.</span></span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a><span class="fu">dbExecute</span>(con, <span class="st">"</span></span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a><span class="st">  CREATE OR REPLACE TEMP TABLE passport_fy AS</span></span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a><span class="st">  SELECT</span></span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a><span class="st">    constituent_id,</span></span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a><span class="st">    fiscal_year,</span></span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a><span class="st">    SUM(titles_viewed) AS titles_viewed,</span></span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a><span class="st">    COUNT(DISTINCT genre) AS genres_viewed,</span></span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a><span class="st">    SUM(titles_viewed * mean_percent_watched) /</span></span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a><span class="st">      NULLIF(SUM(titles_viewed), 0) AS weighted_watch_share</span></span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a><span class="st">  FROM passport</span></span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a><span class="st">  GROUP BY 1, 2</span></span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a><span class="st">"</span>)</span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a><span class="co"># Define the eligible individual population and five feature years.</span></span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a><span class="fu">dbExecute</span>(con, <span class="st">"</span></span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a><span class="st">  CREATE OR REPLACE TEMP TABLE eligible_population AS</span></span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a><span class="st">  SELECT</span></span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a><span class="st">    </span><span class="sc">\"</span><span class="st">Constituent ID</span><span class="sc">\"</span><span class="st"> AS constituent_id,</span></span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a><span class="st">    </span><span class="sc">\"</span><span class="st">Spouse Constituent ID</span><span class="sc">\"</span><span class="st"> AS spouse_id,</span></span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a><span class="st">    </span><span class="sc">\"</span><span class="st">Primary Constituent Type</span><span class="sc">\"</span><span class="st"> AS primary_type</span></span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a><span class="st">  FROM constituents</span></span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a><span class="st">  WHERE COALESCE(</span><span class="sc">\"</span><span class="st">Primary Constituent Type</span><span class="sc">\"</span><span class="st">, '') &lt;&gt; 'Organization'</span></span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a><span class="st">    AND COALESCE(</span><span class="sc">\"</span><span class="st">Constituent ID</span><span class="sc">\"</span><span class="st">, '') &lt;&gt; 'SYN-ORPHAN'</span></span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a><span class="st">"</span>)</span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a><span class="fu">dbExecute</span>(con, <span class="st">"</span></span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a><span class="st">  CREATE OR REPLACE TEMP TABLE feature_grid AS</span></span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a><span class="st">  SELECT population.*, years.feature_fy</span></span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a><span class="st">  FROM eligible_population AS population</span></span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a><span class="st">  CROSS JOIN (</span></span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT range::INTEGER AS feature_fy</span></span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a><span class="st">    FROM range(2021, 2026)</span></span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a><span class="st">  ) AS years</span></span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a><span class="st">"</span>)</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a><span class="co"># Calculate cumulative campaign history through each feature year.</span></span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a><span class="fu">dbExecute</span>(con, <span class="st">"</span></span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a><span class="st">  CREATE OR REPLACE TEMP TABLE campaign_history AS</span></span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a><span class="st">  SELECT</span></span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a><span class="st">    grid.constituent_id,</span></span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a><span class="st">    grid.feature_fy,</span></span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(SUM(campaign.solicitation_count), 0) AS cumulative_solicitation_count,</span></span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(SUM(campaign.response_rows), 0) AS prior_response_count</span></span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a><span class="st">  FROM feature_grid AS grid</span></span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a><span class="st">  LEFT JOIN campaign_fy AS campaign</span></span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a><span class="st">    ON grid.constituent_id = campaign.constituent_id</span></span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a><span class="st">   AND campaign.fiscal_year &lt;= grid.feature_fy</span></span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a><span class="st">  GROUP BY 1, 2</span></span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a><span class="st">"</span>)</span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a><span class="co"># Use legacy gifts for household history and recency, not duplicated dollar amounts.</span></span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a><span class="fu">dbExecute</span>(con, <span class="st">"</span></span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a><span class="st">  CREATE OR REPLACE TEMP TABLE legacy_history AS</span></span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a><span class="st">  WITH links AS (</span></span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT ta_account_id, gift_date, constituent_id_1 AS constituent_id FROM legacy UNION ALL</span></span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT ta_account_id, gift_date, constituent_id_2 FROM legacy UNION ALL</span></span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT ta_account_id, gift_date, constituent_id_3 FROM legacy UNION ALL</span></span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT ta_account_id, gift_date, constituent_id_4 FROM legacy UNION ALL</span></span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT ta_account_id, gift_date, constituent_id_5 FROM legacy UNION ALL</span></span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT ta_account_id, gift_date, constituent_id_6 FROM legacy UNION ALL</span></span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a><span class="st">    SELECT ta_account_id, gift_date, constituent_id_7 FROM legacy</span></span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a><span class="st">  )</span></span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a><span class="st">  SELECT</span></span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a><span class="st">    constituent_id,</span></span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a><span class="st">    COUNT(DISTINCT ta_account_id) AS legacy_household_gift_links,</span></span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a><span class="st">    MAX(</span></span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a><span class="st">      CASE</span></span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a><span class="st">        WHEN MONTH(gift_date) &gt;= 7 THEN YEAR(gift_date) + 1</span></span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a><span class="st">        ELSE YEAR(gift_date)</span></span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a><span class="st">      END</span></span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a><span class="st">    ) AS legacy_most_recent_fy</span></span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a><span class="st">  FROM links</span></span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a><span class="st">  WHERE constituent_id IS NOT NULL</span></span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a><span class="st">  GROUP BY 1</span></span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a><span class="st">"</span>)</span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a><span class="co"># Calculate giving history using only data available through the feature year.</span></span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a><span class="fu">dbExecute</span>(con, <span class="st">"</span></span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a><span class="st">  CREATE OR REPLACE TEMP TABLE giving_history AS</span></span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a><span class="st">  SELECT</span></span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a><span class="st">    grid.constituent_id,</span></span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a><span class="st">    grid.feature_fy,</span></span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(SUM(giving.direct_amount), 0) AS cumulative_direct_amount,</span></span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(SUM(giving.soft_amount), 0) AS cumulative_soft_credit_amount,</span></span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(SUM(giving.recognized_amount), 0) AS cumulative_recognized_amount,</span></span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(SUM(giving.direct_payment_count), 0) AS cumulative_direct_payment_count,</span></span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(SUM(giving.soft_credit_count), 0) AS cumulative_soft_credit_count,</span></span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(SUM(giving.direct_payment_count + giving.soft_credit_count), 0) AS cumulative_gift_count,</span></span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a><span class="st">    COUNT(DISTINCT giving.fiscal_year) AS active_giving_years,</span></span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a><span class="st">    MAX(giving.fiscal_year) AS modern_most_recent_fy</span></span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a><span class="st">  FROM feature_grid AS grid</span></span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a><span class="st">  LEFT JOIN giving_fy AS giving</span></span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a><span class="st">    ON grid.constituent_id = giving.constituent_id</span></span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a><span class="st">   AND giving.fiscal_year &lt;= grid.feature_fy</span></span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a><span class="st">  GROUP BY 1, 2</span></span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a><span class="st">"</span>)</span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a><span class="co"># Create one row per constituent and feature year. Giving in t + 1 defines the target.</span></span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a><span class="fu">dbExecute</span>(con, <span class="st">"</span></span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a><span class="st">  CREATE OR REPLACE TEMP TABLE donor_year AS</span></span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a><span class="st">  SELECT</span></span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a><span class="st">    grid.constituent_id,</span></span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a><span class="st">    grid.spouse_id,</span></span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a><span class="st">    grid.primary_type,</span></span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a><span class="st">    grid.feature_fy,</span></span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a><span class="st">    grid.feature_fy + 1 AS outcome_fy,</span></span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(current_giving.recognized_amount, 0) AS current_recognized_amount,</span></span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(current_giving.direct_amount, 0) AS current_direct_amount,</span></span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(current_giving.soft_amount, 0) AS current_soft_amount,</span></span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(current_giving.direct_payment_count, 0) AS current_direct_payment_count,</span></span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(current_giving.soft_credit_count, 0) AS current_soft_credit_count,</span></span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a><span class="st">    CASE</span></span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a><span class="st">      WHEN COALESCE(current_giving.recognized_amount, 0) &gt; 0 THEN 1</span></span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a><span class="st">      ELSE 0</span></span>
+<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a><span class="st">    END AS donated_current_fy,</span></span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a><span class="st">    history.cumulative_direct_amount,</span></span>
+<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a><span class="st">    history.cumulative_soft_credit_amount,</span></span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a><span class="st">    history.cumulative_recognized_amount,</span></span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a><span class="st">    history.cumulative_direct_payment_count,</span></span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a><span class="st">    history.cumulative_soft_credit_count,</span></span>
+<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a><span class="st">    history.cumulative_gift_count,</span></span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a><span class="st">    history.active_giving_years,</span></span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a><span class="st">    grid.feature_fy - CASE</span></span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a><span class="st">      WHEN history.modern_most_recent_fy IS NULL THEN legacy.legacy_most_recent_fy</span></span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a><span class="st">      WHEN legacy.legacy_most_recent_fy IS NULL THEN history.modern_most_recent_fy</span></span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a><span class="st">      ELSE GREATEST(history.modern_most_recent_fy, legacy.legacy_most_recent_fy)</span></span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a><span class="st">    END AS years_since_giving,</span></span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(legacy.legacy_household_gift_links, 0) AS legacy_household_gift_links,</span></span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(campaign.solicitation_count, 0) AS solicitation_count,</span></span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(campaign.distinct_marketing_codes, 0) AS distinct_marketing_codes,</span></span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(campaign.response_rows, 0) AS response_rows,</span></span>
+<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a><span class="st">    campaign_total.cumulative_solicitation_count,</span></span>
+<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a><span class="st">    campaign_total.prior_response_count,</span></span>
+<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a><span class="st">    CASE WHEN passport.constituent_id IS NULL THEN 0 ELSE 1 END AS observed_passport,</span></span>
+<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(passport.titles_viewed, 0) AS titles_viewed,</span></span>
+<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(passport.genres_viewed, 0) AS genres_viewed,</span></span>
+<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a><span class="st">    passport.weighted_watch_share,</span></span>
+<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a><span class="st">    CASE</span></span>
+<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a><span class="st">      WHEN COALESCE(next_giving.recognized_amount, 0) &gt; 0 THEN 1</span></span>
+<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a><span class="st">      ELSE 0</span></span>
+<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a><span class="st">    END AS donated_next_fy,</span></span>
+<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a><span class="st">    COALESCE(next_giving.recognized_amount, 0) AS recognized_amount_next_fy</span></span>
+<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a><span class="st">  FROM feature_grid AS grid</span></span>
+<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a><span class="st">  LEFT JOIN giving_fy AS current_giving</span></span>
+<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a><span class="st">    ON grid.constituent_id = current_giving.constituent_id</span></span>
+<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a><span class="st">   AND grid.feature_fy = current_giving.fiscal_year</span></span>
+<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a><span class="st">  LEFT JOIN giving_history AS history</span></span>
+<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a><span class="st">    ON grid.constituent_id = history.constituent_id</span></span>
+<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a><span class="st">   AND grid.feature_fy = history.feature_fy</span></span>
+<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a><span class="st">  LEFT JOIN campaign_fy AS campaign</span></span>
+<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a><span class="st">    ON grid.constituent_id = campaign.constituent_id</span></span>
+<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a><span class="st">   AND grid.feature_fy = campaign.fiscal_year</span></span>
+<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a><span class="st">  LEFT JOIN campaign_history AS campaign_total</span></span>
+<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a><span class="st">    ON grid.constituent_id = campaign_total.constituent_id</span></span>
+<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a><span class="st">   AND grid.feature_fy = campaign_total.feature_fy</span></span>
+<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a><span class="st">  LEFT JOIN legacy_history AS legacy</span></span>
+<span id="cb2-243"><a href="#cb2-243" aria-hidden="true" tabindex="-1"></a><span class="st">    ON grid.constituent_id = legacy.constituent_id</span></span>
+<span id="cb2-244"><a href="#cb2-244" aria-hidden="true" tabindex="-1"></a><span class="st">  LEFT JOIN passport_fy AS passport</span></span>
+<span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a><span class="st">    ON grid.constituent_id = passport.constituent_id</span></span>
+<span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a><span class="st">   AND grid.feature_fy = passport.fiscal_year</span></span>
+<span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a><span class="st">  LEFT JOIN giving_fy AS next_giving</span></span>
+<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a><span class="st">    ON grid.constituent_id = next_giving.constituent_id</span></span>
+<span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a><span class="st">   AND grid.feature_fy + 1 = next_giving.fiscal_year</span></span>
+<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a><span class="st">"</span>)</span>
+<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a>donor_data_raw <span class="ot">&lt;-</span> <span class="fu">dbGetQuery</span>(</span>
+<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a>  con,</span>
+<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a>  <span class="st">"SELECT * FROM donor_year ORDER BY feature_fy, constituent_id"</span></span>
+<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+<section id="dataset-size-target-and-predictors" class="level2" data-number="2.3">
+<h2 data-number="2.3" class="anchored" data-anchor-id="dataset-size-target-and-predictors"><span class="header-section-number">2.3</span> Dataset size, target, and predictors</h2>
+<p>The resulting raw modeling dataset has the following dimensions.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>dataset_dimensions <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">measurement =</span> <span class="fu">c</span>(<span class="st">"Rows"</span>, <span class="st">"Columns"</span>),</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">value =</span> <span class="fu">c</span>(<span class="fu">nrow</span>(donor_data_raw), <span class="fu">ncol</span>(donor_data_raw))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  dataset_dimensions,</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Measurement"</span>, <span class="st">"Value"</span>),</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Size of the constituent-year modeling dataset"</span>,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">format.args =</span> <span class="fu">list</span>(<span class="at">big.mark =</span> <span class="st">","</span>)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Size of the constituent-year modeling dataset</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Measurement</th>
+<th style="text-align: right;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Rows</td>
+<td style="text-align: right;">980,825</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Columns</td>
+<td style="text-align: right;">31</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The target is <code>donated_next_fy</code>. It records whether recognized giving is positive in the fiscal year after the feature year. <code>recognized_amount_next_fy</code> is another future outcome and is excluded from the predictors. Identifiers and timing fields are also excluded from the predictor list.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>target_name <span class="ot">&lt;-</span> <span class="st">"donated_next_fy"</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>excluded_from_predictors <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"constituent_id"</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"spouse_id"</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"feature_fy"</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">"outcome_fy"</span>,</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">"recognized_amount_next_fy"</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>raw_predictor_names <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">names</span>(donor_data_raw),</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(target_name, excluded_from_predictors)</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>planned_predictor_names <span class="ot">&lt;-</span> <span class="fu">c</span>(raw_predictor_names, <span class="st">"no_giving_history"</span>)</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>variable_roles <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">role =</span> <span class="fu">c</span>(<span class="st">"Target"</span>, <span class="st">"Predictors"</span>, <span class="st">"Excluded identifiers/timing/future outcome"</span>),</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">variables =</span> <span class="fu">c</span>(</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    target_name,</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    <span class="fu">paste</span>(planned_predictor_names, <span class="at">collapse =</span> <span class="st">", "</span>),</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>    <span class="fu">paste</span>(excluded_from_predictors, <span class="at">collapse =</span> <span class="st">", "</span>)</span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>  variable_roles,</span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Role"</span>, <span class="st">"Variables"</span>),</span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Variables and their modeling roles"</span></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Variables and their modeling roles</caption>
+<colgroup>
+<col style="width: 6%">
+<col style="width: 93%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Role</th>
+<th style="text-align: left;">Variables</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Target</td>
+<td style="text-align: left;">donated_next_fy</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Predictors</td>
+<td style="text-align: left;">primary_type, current_recognized_amount, current_direct_amount, current_soft_amount, current_direct_payment_count, current_soft_credit_count, donated_current_fy, cumulative_direct_amount, cumulative_soft_credit_amount, cumulative_recognized_amount, cumulative_direct_payment_count, cumulative_soft_credit_count, cumulative_gift_count, active_giving_years, years_since_giving, legacy_household_gift_links, solicitation_count, distinct_marketing_codes, response_rows, cumulative_solicitation_count, prior_response_count, observed_passport, titles_viewed, genres_viewed, weighted_watch_share, no_giving_history</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Excluded identifiers/timing/future outcome</td>
+<td style="text-align: left;">constituent_id, spouse_id, feature_fy, outcome_fy, recognized_amount_next_fy</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="existing-cleaning-decisions-to-preserve" class="level2" data-number="2.4">
+<h2 data-number="2.4" class="anchored" data-anchor-id="existing-cleaning-decisions-to-preserve"><span class="header-section-number">2.4</span> Existing cleaning decisions to preserve</h2>
+<p>The modeling data will be rebuilt from the original CSV files using the rules already established in the EDA:</p>
+<ul>
+<li>Begin with eligible individual constituents so that people with no prior gifts remain in the scoring population.</li>
+<li>Exclude organization records and the unmatched <code>SYN-ORPHAN</code> identifier from person-level features and targets.</li>
+<li>Remove the 79 exact duplicate soft-credit rows before aggregation.</li>
+<li>Use only positive direct-payment and soft-credit amounts in recognized giving.</li>
+<li>Recalculate fiscal years from payment and credit dates using the July-to-June definition.</li>
+<li>Aggregate each fact table to constituent-fiscal-year level before joining to prevent many-to-many row multiplication.</li>
+<li>Retain repeated campaign nonresponses as exposure counts because they may represent legitimate solicitations.</li>
+<li>Treat missing Passport rows as “not observed” and keep a separate observation indicator.</li>
+<li>Use legacy household gifts only for linked-history and recency features. Do not assign the same legacy dollar amount to every linked household member.</li>
+<li>Keep spouse-linked constituents together whenever resampling is donor-based. The spouse identifier is a grouping field, not a predictor.</li>
+<li>Exclude current snapshot fields such as <code>Age</code>, <code>Sustainer PBS Utah</code>, <code>Annual Giving Group</code>, and <code>Major Donor Class PBS Utah</code> from historical models unless a valid historical as-of date can be established.</li>
+</ul>
+</section>
+<section id="missing-values-and-duplicates" class="level2" data-number="2.5">
+<h2 data-number="2.5" class="anchored" data-anchor-id="missing-values-and-duplicates"><span class="header-section-number">2.5</span> Missing values and duplicates</h2>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>missing_before <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">variable =</span> <span class="fu">names</span>(donor_data_raw),</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">missing_values =</span> <span class="fu">unname</span>(</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">vapply</span>(donor_data_raw, <span class="cf">function</span>(x) <span class="fu">sum</span>(<span class="fu">is.na</span>(x)), <span class="fu">numeric</span>(<span class="dv">1</span>))</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(missing_values <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">missing_percent =</span> missing_values <span class="sc">/</span> <span class="fu">nrow</span>(donor_data_raw))</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>soft_credit_duplicates <span class="ot">&lt;-</span> <span class="fu">dbGetQuery</span>(con, <span class="st">"</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="st">  SELECT</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="st">    (SELECT COUNT(*) FROM soft_credits) -</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="st">    (SELECT COUNT(*) FROM (SELECT DISTINCT * FROM soft_credits)) AS duplicate_rows</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="st">"</span>)<span class="sc">$</span>duplicate_rows</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>duplicate_key_count <span class="ot">&lt;-</span> donor_data_raw <span class="sc">|&gt;</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(constituent_id, feature_fy) <span class="sc">|&gt;</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n <span class="sc">&gt;</span> <span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">nrow</span>()</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>duplicate_checks <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">check =</span> <span class="fu">c</span>(</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Exact duplicate raw soft-credit rows"</span>,</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Duplicate constituent-feature-year keys"</span>,</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Exact duplicate modeling rows"</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>  <span class="at">duplicate_rows =</span> <span class="fu">c</span>(</span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>    soft_credit_duplicates,</span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>    duplicate_key_count,</span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sum</span>(<span class="fu">duplicated</span>(donor_data_raw))</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a>  missing_before <span class="sc">|&gt;</span></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
+<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a>      <span class="at">missing_values =</span> <span class="fu">comma</span>(missing_values),</span>
+<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>      <span class="at">missing_percent =</span> <span class="fu">percent</span>(missing_percent, <span class="at">accuracy =</span> <span class="fl">0.1</span>)</span>
+<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Variable"</span>, <span class="st">"Missing values"</span>, <span class="st">"Missing percent"</span>),</span>
+<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Missing values before final type conversion and structural cleaning"</span></span>
+<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Missing values before final type conversion and structural cleaning</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Variable</th>
+<th style="text-align: left;">Missing values</th>
+<th style="text-align: left;">Missing percent</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">spouse_id</td>
+<td style="text-align: left;">894,025</td>
+<td style="text-align: left;">91.2%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">years_since_giving</td>
+<td style="text-align: left;">347,456</td>
+<td style="text-align: left;">35.4%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">weighted_watch_share</td>
+<td style="text-align: left;">879,140</td>
+<td style="text-align: left;">89.6%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  duplicate_checks <span class="sc">|&gt;</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">duplicate_rows =</span> <span class="fu">comma</span>(duplicate_rows)),</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Check"</span>, <span class="st">"Duplicate rows"</span>),</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Duplicate checks"</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Duplicate checks</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Check</th>
+<th style="text-align: left;">Duplicate rows</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Exact duplicate raw soft-credit rows</td>
+<td style="text-align: left;">79</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Duplicate constituent-feature-year keys</td>
+<td style="text-align: left;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Exact duplicate modeling rows</td>
+<td style="text-align: left;">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The missing values have specific meanings. A missing spouse ID means that no spouse link is recorded, so it is left missing and excluded from the model. Missing <code>years_since_giving</code> means that the constituent has no giving history. I preserve that information in a new indicator and use zero only as a paired numeric placeholder. Missing <code>weighted_watch_share</code> is changed to zero only after retaining <code>observed_passport</code>, which separates unobserved constituent-years from observed viewing.</p>
+<p>The exact duplicate soft credits were already removed in <code>soft_clean</code>. The checks also confirm whether the final constituent-year key or complete modeling rows are duplicated.</p>
+</section>
+<section id="final-cleaning-and-data-types" class="level2" data-number="2.6">
+<h2 data-number="2.6" class="anchored" data-anchor-id="final-cleaning-and-data-types"><span class="header-section-number">2.6</span> Final cleaning and data types</h2>
+<p>The target and categorical predictors are converted to factors. The <code>no_giving_history</code> indicator prevents the numeric placeholder for recency from being confused with a true current-year donor.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>donor_data <span class="ot">&lt;-</span> donor_data_raw <span class="sc">|&gt;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">primary_type =</span> <span class="fu">factor</span>(primary_type),</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">donated_current_fy =</span> <span class="fu">factor</span>(</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>      <span class="fu">if_else</span>(donated_current_fy <span class="sc">==</span> <span class="dv">1</span>, <span class="st">"yes"</span>, <span class="st">"no"</span>),</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"no"</span>, <span class="st">"yes"</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">observed_passport =</span> <span class="fu">factor</span>(</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>      <span class="fu">if_else</span>(observed_passport <span class="sc">==</span> <span class="dv">1</span>, <span class="st">"yes"</span>, <span class="st">"no"</span>),</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"no"</span>, <span class="st">"yes"</span>)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">donated_next_fy =</span> <span class="fu">factor</span>(</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>      <span class="fu">if_else</span>(donated_next_fy <span class="sc">==</span> <span class="dv">1</span>, <span class="st">"yes"</span>, <span class="st">"no"</span>),</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>      <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"no"</span>, <span class="st">"yes"</span>)</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">no_giving_history =</span> <span class="fu">factor</span>(</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>      <span class="fu">if_else</span>(<span class="fu">is.na</span>(years_since_giving), <span class="st">"yes"</span>, <span class="st">"no"</span>),</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>      <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"no"</span>, <span class="st">"yes"</span>)</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">years_since_giving =</span> <span class="fu">coalesce</span>(years_since_giving, <span class="dv">0</span>),</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">weighted_watch_share =</span> <span class="fu">coalesce</span>(weighted_watch_share, <span class="dv">0</span>)</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>predictor_names <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">names</span>(donor_data),</span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(target_name, excluded_from_predictors)</span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>cleaning_summary <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">item =</span> <span class="fu">c</span>(</span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Prepared rows"</span>,</span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Prepared columns"</span>,</span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Predictor variables"</span>,</span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Missing predictor values after cleaning"</span></span>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a>  <span class="at">value =</span> <span class="fu">c</span>(</span>
+<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a>    <span class="fu">nrow</span>(donor_data),</span>
+<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ncol</span>(donor_data),</span>
+<span id="cb7-39"><a href="#cb7-39" aria-hidden="true" tabindex="-1"></a>    <span class="fu">length</span>(predictor_names),</span>
+<span id="cb7-40"><a href="#cb7-40" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sum</span>(<span class="fu">is.na</span>(donor_data[predictor_names]))</span>
+<span id="cb7-41"><a href="#cb7-41" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb7-42"><a href="#cb7-42" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-43"><a href="#cb7-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-44"><a href="#cb7-44" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb7-45"><a href="#cb7-45" aria-hidden="true" tabindex="-1"></a>  cleaning_summary,</span>
+<span id="cb7-46"><a href="#cb7-46" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Item"</span>, <span class="st">"Value"</span>),</span>
+<span id="cb7-47"><a href="#cb7-47" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Prepared modeling data"</span>,</span>
+<span id="cb7-48"><a href="#cb7-48" aria-hidden="true" tabindex="-1"></a>  <span class="at">format.args =</span> <span class="fu">list</span>(<span class="at">big.mark =</span> <span class="st">","</span>)</span>
+<span id="cb7-49"><a href="#cb7-49" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Prepared modeling data</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Item</th>
+<th style="text-align: right;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Prepared rows</td>
+<td style="text-align: right;">980,825</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Prepared columns</td>
+<td style="text-align: right;">32</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Predictor variables</td>
+<td style="text-align: right;">26</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Missing predictor values after cleaning</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The following checks verify the analytical grain, complete feature-year panel, fiscal-year alignment, and outcome prevalence before any model is fit.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>eligible_constituents <span class="ot">&lt;-</span> <span class="fu">n_distinct</span>(donor_data<span class="sc">$</span>constituent_id)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>validation_checks <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">check =</span> <span class="fu">c</span>(</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Rows equal eligible constituents x five feature years"</span>,</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Every constituent has five feature-year rows"</span>,</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Feature years are FY2021-FY2025"</span>,</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Outcome years are FY2022-FY2026"</span>,</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Target contains both classes in every year"</span>,</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"No negative amount or count predictors"</span>,</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"No missing predictor values after cleaning"</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">passed =</span> <span class="fu">c</span>(</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">nrow</span>(donor_data) <span class="sc">==</span> eligible_constituents <span class="sc">*</span> <span class="dv">5</span>,</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">all</span>(<span class="fu">count</span>(donor_data, constituent_id)<span class="sc">$</span>n <span class="sc">==</span> <span class="dv">5</span>),</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">identical</span>(<span class="fu">sort</span>(<span class="fu">unique</span>(donor_data<span class="sc">$</span>feature_fy)), <span class="dv">2021</span><span class="sc">:</span><span class="dv">2025</span>),</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    <span class="fu">identical</span>(<span class="fu">sort</span>(<span class="fu">unique</span>(donor_data<span class="sc">$</span>outcome_fy)), <span class="dv">2022</span><span class="sc">:</span><span class="dv">2026</span>),</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    <span class="fu">all</span>(<span class="fu">table</span>(donor_data<span class="sc">$</span>feature_fy, donor_data<span class="sc">$</span>donated_next_fy) <span class="sc">&gt;</span> <span class="dv">0</span>),</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">all</span>(donor_data <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="fu">where</span>(is.numeric), <span class="sc">-</span>feature_fy, <span class="sc">-</span>outcome_fy) <span class="sc">&gt;=</span> <span class="dv">0</span>),</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sum</span>(<span class="fu">is.na</span>(donor_data[predictor_names])) <span class="sc">==</span> <span class="dv">0</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>target_by_year <span class="ot">&lt;-</span> donor_data <span class="sc">|&gt;</span></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(feature_fy, outcome_fy) <span class="sc">|&gt;</span></span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">rows =</span> <span class="fu">n</span>(),</span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">donors =</span> <span class="fu">sum</span>(donated_next_fy <span class="sc">==</span> <span class="st">"yes"</span>),</span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">donation_rate =</span> <span class="fu">mean</span>(donated_next_fy <span class="sc">==</span> <span class="st">"yes"</span>),</span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">all</span>(validation_checks<span class="sc">$</span>passed))</span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>  validation_checks <span class="sc">|&gt;</span></span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">passed =</span> <span class="fu">if_else</span>(passed, <span class="st">"Pass"</span>, <span class="st">"Fail"</span>)),</span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Validation check"</span>, <span class="st">"Result"</span>),</span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Modeling-dataset validation checks"</span></span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Modeling-dataset validation checks</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Validation check</th>
+<th style="text-align: left;">Result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Rows equal eligible constituents x five feature years</td>
+<td style="text-align: left;">Pass</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Every constituent has five feature-year rows</td>
+<td style="text-align: left;">Pass</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Feature years are FY2021-FY2025</td>
+<td style="text-align: left;">Pass</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Outcome years are FY2022-FY2026</td>
+<td style="text-align: left;">Pass</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Target contains both classes in every year</td>
+<td style="text-align: left;">Pass</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">No negative amount or count predictors</td>
+<td style="text-align: left;">Pass</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">No missing predictor values after cleaning</td>
+<td style="text-align: left;">Pass</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  target_by_year <span class="sc">|&gt;</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>      <span class="at">feature_fy =</span> <span class="fu">paste0</span>(<span class="st">"FY"</span>, feature_fy),</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>      <span class="at">outcome_fy =</span> <span class="fu">paste0</span>(<span class="st">"FY"</span>, outcome_fy),</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">rows =</span> <span class="fu">comma</span>(rows),</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>      <span class="at">donors =</span> <span class="fu">comma</span>(donors),</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>      <span class="at">donation_rate =</span> <span class="fu">percent</span>(donation_rate, <span class="at">accuracy =</span> <span class="fl">0.1</span>)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Feature year"</span>, <span class="st">"Outcome year"</span>, <span class="st">"Rows"</span>, <span class="st">"Next-year donors"</span>, <span class="st">"Donation rate"</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Outcome prevalence by forecasting year"</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Outcome prevalence by forecasting year</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Feature year</th>
+<th style="text-align: left;">Outcome year</th>
+<th style="text-align: left;">Rows</th>
+<th style="text-align: left;">Next-year donors</th>
+<th style="text-align: left;">Donation rate</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">FY2021</td>
+<td style="text-align: left;">FY2022</td>
+<td style="text-align: left;">196,165</td>
+<td style="text-align: left;">31,300</td>
+<td style="text-align: left;">16.0%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">FY2022</td>
+<td style="text-align: left;">FY2023</td>
+<td style="text-align: left;">196,165</td>
+<td style="text-align: left;">33,322</td>
+<td style="text-align: left;">17.0%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">FY2023</td>
+<td style="text-align: left;">FY2024</td>
+<td style="text-align: left;">196,165</td>
+<td style="text-align: left;">32,867</td>
+<td style="text-align: left;">16.8%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">FY2024</td>
+<td style="text-align: left;">FY2025</td>
+<td style="text-align: left;">196,165</td>
+<td style="text-align: left;">32,972</td>
+<td style="text-align: left;">16.8%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">FY2025</td>
+<td style="text-align: left;">FY2026</td>
+<td style="text-align: left;">196,165</td>
+<td style="text-align: left;">38,350</td>
+<td style="text-align: left;">19.5%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="training-and-test-split" class="level2" data-number="2.7">
+<h2 data-number="2.7" class="anchored" data-anchor-id="training-and-test-split"><span class="header-section-number">2.7</span> Training and test split</h2>
+<p>I set the requested seed for reproducibility. Instead of randomly splitting rows, I use the time-based split recommended by the EDA. Each constituent has five feature-year rows, so four development years create an exact 80% training set and FY2025 creates an exact 20% test set. This design also prevents future-year information from being used to select a model for an earlier year.</p>
+<p>The test set predicts the complete FY2026 outcome. I create it here but do not use its target values for the benchmark or any model selection.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">123</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>training_data <span class="ot">&lt;-</span> donor_data <span class="sc">|&gt;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(feature_fy <span class="sc">%in%</span> <span class="dv">2021</span><span class="sc">:</span><span class="dv">2024</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>testing_data <span class="ot">&lt;-</span> donor_data <span class="sc">|&gt;</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(feature_fy <span class="sc">==</span> <span class="dv">2025</span>)</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>split_summary <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">dataset =</span> <span class="fu">c</span>(<span class="st">"Training"</span>, <span class="st">"Testing"</span>),</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">feature_years =</span> <span class="fu">c</span>(<span class="st">"FY2021-FY2024"</span>, <span class="st">"FY2025"</span>),</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">rows =</span> <span class="fu">c</span>(<span class="fu">nrow</span>(training_data), <span class="fu">nrow</span>(testing_data)),</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">columns =</span> <span class="fu">c</span>(<span class="fu">ncol</span>(training_data), <span class="fu">ncol</span>(testing_data)),</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">share =</span> <span class="fu">c</span>(<span class="fu">nrow</span>(training_data), <span class="fu">nrow</span>(testing_data)) <span class="sc">/</span> <span class="fu">nrow</span>(donor_data)</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">nrow</span>(training_data) <span class="sc">+</span> <span class="fu">nrow</span>(testing_data) <span class="sc">==</span> <span class="fu">nrow</span>(donor_data),</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">nrow</span>(training_data) <span class="sc">/</span> <span class="fu">nrow</span>(donor_data) <span class="sc">==</span> <span class="fl">0.80</span>,</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">nrow</span>(testing_data) <span class="sc">/</span> <span class="fu">nrow</span>(donor_data) <span class="sc">==</span> <span class="fl">0.20</span>,</span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">length</span>(<span class="fu">intersect</span>(</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>    <span class="fu">paste</span>(training_data<span class="sc">$</span>constituent_id, training_data<span class="sc">$</span>feature_fy),</span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>    <span class="fu">paste</span>(testing_data<span class="sc">$</span>constituent_id, testing_data<span class="sc">$</span>feature_fy)</span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>  )) <span class="sc">==</span> <span class="dv">0</span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>  split_summary <span class="sc">|&gt;</span></span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>      <span class="at">rows =</span> <span class="fu">comma</span>(rows),</span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a>      <span class="at">share =</span> <span class="fu">percent</span>(share, <span class="at">accuracy =</span> <span class="fl">0.1</span>)</span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Dataset"</span>, <span class="st">"Feature years"</span>, <span class="st">"Rows"</span>, <span class="st">"Columns"</span>, <span class="st">"Share"</span>),</span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Time-based 80/20 training and test split"</span></span>
+<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Time-based 80/20 training and test split</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Dataset</th>
+<th style="text-align: left;">Feature years</th>
+<th style="text-align: left;">Rows</th>
+<th style="text-align: right;">Columns</th>
+<th style="text-align: left;">Share</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Training</td>
+<td style="text-align: left;">FY2021-FY2024</td>
+<td style="text-align: left;">784,660</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: left;">80.0%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Testing</td>
+<td style="text-align: left;">FY2025</td>
+<td style="text-align: left;">196,165</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: left;">20.0%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The training data contain FY2021 through FY2024 features and will be used for all model development. The test data contain FY2025 features and will remain untouched until the final model evaluation.</p>
+</section>
+</section>
+<section id="benchmark-model" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> Benchmark Model</h1>
+<p>Because <code>donated_next_fy</code> is a binary outcome, the benchmark predicts the majority class from the training data. This is intentionally simple. A useful model should perform better than a rule that gives every constituent the same prediction.</p>
+<p>The benchmark is compared with expanding-window validation inside the training period. For each fold, the benchmark learns the majority class from earlier feature years and predicts that class for the next feature year. The FY2025 test rows are not used.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>majority_class <span class="ot">&lt;-</span> <span class="cf">function</span>(target) {</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  counts <span class="ot">&lt;-</span> <span class="fu">table</span>(target)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">names</span>(counts)[<span class="fu">which.max</span>(counts)]</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>score_majority_baseline <span class="ot">&lt;-</span> <span class="cf">function</span>(data, validation_year) {</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>  fold_training <span class="ot">&lt;-</span> data <span class="sc">|&gt;</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(feature_fy <span class="sc">&lt;</span> validation_year)</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>  fold_validation <span class="ot">&lt;-</span> data <span class="sc">|&gt;</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(feature_fy <span class="sc">==</span> validation_year)</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>  predicted_class <span class="ot">&lt;-</span> <span class="fu">majority_class</span>(fold_training<span class="sc">$</span>donated_next_fy)</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>  truth <span class="ot">&lt;-</span> fold_validation<span class="sc">$</span>donated_next_fy</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>  prediction <span class="ot">&lt;-</span> <span class="fu">factor</span>(</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rep</span>(predicted_class, <span class="fu">length</span>(truth)),</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">levels =</span> <span class="fu">levels</span>(truth)</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>  true_positive <span class="ot">&lt;-</span> <span class="fu">sum</span>(truth <span class="sc">==</span> <span class="st">"yes"</span> <span class="sc">&amp;</span> prediction <span class="sc">==</span> <span class="st">"yes"</span>)</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>  true_negative <span class="ot">&lt;-</span> <span class="fu">sum</span>(truth <span class="sc">==</span> <span class="st">"no"</span> <span class="sc">&amp;</span> prediction <span class="sc">==</span> <span class="st">"no"</span>)</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>  false_positive <span class="ot">&lt;-</span> <span class="fu">sum</span>(truth <span class="sc">==</span> <span class="st">"no"</span> <span class="sc">&amp;</span> prediction <span class="sc">==</span> <span class="st">"yes"</span>)</span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>  false_negative <span class="ot">&lt;-</span> <span class="fu">sum</span>(truth <span class="sc">==</span> <span class="st">"yes"</span> <span class="sc">&amp;</span> prediction <span class="sc">==</span> <span class="st">"no"</span>)</span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>  accuracy <span class="ot">&lt;-</span> (true_positive <span class="sc">+</span> true_negative) <span class="sc">/</span> <span class="fu">length</span>(truth)</span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>  sensitivity <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(</span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>    true_positive <span class="sc">+</span> false_negative <span class="sc">==</span> <span class="dv">0</span>,</span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a>    <span class="cn">NA_real_</span>,</span>
+<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a>    true_positive <span class="sc">/</span> (true_positive <span class="sc">+</span> false_negative)</span>
+<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a>  specificity <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(</span>
+<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a>    true_negative <span class="sc">+</span> false_positive <span class="sc">==</span> <span class="dv">0</span>,</span>
+<span id="cb11-33"><a href="#cb11-33" aria-hidden="true" tabindex="-1"></a>    <span class="cn">NA_real_</span>,</span>
+<span id="cb11-34"><a href="#cb11-34" aria-hidden="true" tabindex="-1"></a>    true_negative <span class="sc">/</span> (true_negative <span class="sc">+</span> false_positive)</span>
+<span id="cb11-35"><a href="#cb11-35" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb11-36"><a href="#cb11-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-37"><a href="#cb11-37" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="cb11-38"><a href="#cb11-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">training_feature_years =</span> <span class="fu">ifelse</span>(</span>
+<span id="cb11-39"><a href="#cb11-39" aria-hidden="true" tabindex="-1"></a>      validation_year <span class="sc">==</span> <span class="dv">2022</span>,</span>
+<span id="cb11-40"><a href="#cb11-40" aria-hidden="true" tabindex="-1"></a>      <span class="st">"FY2021"</span>,</span>
+<span id="cb11-41"><a href="#cb11-41" aria-hidden="true" tabindex="-1"></a>      <span class="fu">paste0</span>(<span class="st">"FY2021-FY"</span>, validation_year <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb11-42"><a href="#cb11-42" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb11-43"><a href="#cb11-43" aria-hidden="true" tabindex="-1"></a>    <span class="at">validation_feature_year =</span> <span class="fu">paste0</span>(<span class="st">"FY"</span>, validation_year),</span>
+<span id="cb11-44"><a href="#cb11-44" aria-hidden="true" tabindex="-1"></a>    <span class="at">validation_outcome_year =</span> <span class="fu">paste0</span>(<span class="st">"FY"</span>, validation_year <span class="sc">+</span> <span class="dv">1</span>),</span>
+<span id="cb11-45"><a href="#cb11-45" aria-hidden="true" tabindex="-1"></a>    <span class="at">majority_prediction =</span> predicted_class,</span>
+<span id="cb11-46"><a href="#cb11-46" aria-hidden="true" tabindex="-1"></a>    <span class="at">validation_rows =</span> <span class="fu">nrow</span>(fold_validation),</span>
+<span id="cb11-47"><a href="#cb11-47" aria-hidden="true" tabindex="-1"></a>    <span class="at">accuracy =</span> accuracy,</span>
+<span id="cb11-48"><a href="#cb11-48" aria-hidden="true" tabindex="-1"></a>    <span class="at">sensitivity =</span> sensitivity,</span>
+<span id="cb11-49"><a href="#cb11-49" aria-hidden="true" tabindex="-1"></a>    <span class="at">specificity =</span> specificity,</span>
+<span id="cb11-50"><a href="#cb11-50" aria-hidden="true" tabindex="-1"></a>    <span class="at">balanced_accuracy =</span> <span class="fu">mean</span>(<span class="fu">c</span>(sensitivity, specificity), <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb11-51"><a href="#cb11-51" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb11-52"><a href="#cb11-52" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-53"><a href="#cb11-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-54"><a href="#cb11-54" aria-hidden="true" tabindex="-1"></a>benchmark_cv <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb11-55"><a href="#cb11-55" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lapply</span>(<span class="dv">2022</span><span class="sc">:</span><span class="dv">2024</span>, <span class="cf">function</span>(year) {</span>
+<span id="cb11-56"><a href="#cb11-56" aria-hidden="true" tabindex="-1"></a>    <span class="fu">score_majority_baseline</span>(training_data, year)</span>
+<span id="cb11-57"><a href="#cb11-57" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb11-58"><a href="#cb11-58" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-59"><a href="#cb11-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-60"><a href="#cb11-60" aria-hidden="true" tabindex="-1"></a>benchmark_class <span class="ot">&lt;-</span> <span class="fu">majority_class</span>(training_data<span class="sc">$</span>donated_next_fy)</span>
+<span id="cb11-61"><a href="#cb11-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-62"><a href="#cb11-62" aria-hidden="true" tabindex="-1"></a>benchmark_summary <span class="ot">&lt;-</span> benchmark_cv <span class="sc">|&gt;</span></span>
+<span id="cb11-63"><a href="#cb11-63" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb11-64"><a href="#cb11-64" aria-hidden="true" tabindex="-1"></a>    <span class="at">majority_prediction =</span> benchmark_class,</span>
+<span id="cb11-65"><a href="#cb11-65" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_accuracy =</span> <span class="fu">mean</span>(accuracy),</span>
+<span id="cb11-66"><a href="#cb11-66" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_sensitivity =</span> <span class="fu">mean</span>(sensitivity),</span>
+<span id="cb11-67"><a href="#cb11-67" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_specificity =</span> <span class="fu">mean</span>(specificity),</span>
+<span id="cb11-68"><a href="#cb11-68" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_balanced_accuracy =</span> <span class="fu">mean</span>(balanced_accuracy)</span>
+<span id="cb11-69"><a href="#cb11-69" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb11-70"><a href="#cb11-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-71"><a href="#cb11-71" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb11-72"><a href="#cb11-72" aria-hidden="true" tabindex="-1"></a>  benchmark_cv <span class="sc">|&gt;</span></span>
+<span id="cb11-73"><a href="#cb11-73" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
+<span id="cb11-74"><a href="#cb11-74" aria-hidden="true" tabindex="-1"></a>      <span class="at">validation_rows =</span> <span class="fu">comma</span>(validation_rows),</span>
+<span id="cb11-75"><a href="#cb11-75" aria-hidden="true" tabindex="-1"></a>      <span class="fu">across</span>(</span>
+<span id="cb11-76"><a href="#cb11-76" aria-hidden="true" tabindex="-1"></a>        <span class="fu">c</span>(accuracy, sensitivity, specificity, balanced_accuracy),</span>
+<span id="cb11-77"><a href="#cb11-77" aria-hidden="true" tabindex="-1"></a>        <span class="sc">~</span> <span class="fu">percent</span>(.x, <span class="at">accuracy =</span> <span class="fl">0.1</span>)</span>
+<span id="cb11-78"><a href="#cb11-78" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb11-79"><a href="#cb11-79" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb11-80"><a href="#cb11-80" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(</span>
+<span id="cb11-81"><a href="#cb11-81" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Training feature years"</span>,</span>
+<span id="cb11-82"><a href="#cb11-82" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Validation feature year"</span>,</span>
+<span id="cb11-83"><a href="#cb11-83" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Validation outcome year"</span>,</span>
+<span id="cb11-84"><a href="#cb11-84" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Predicted class"</span>,</span>
+<span id="cb11-85"><a href="#cb11-85" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Validation rows"</span>,</span>
+<span id="cb11-86"><a href="#cb11-86" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Accuracy"</span>,</span>
+<span id="cb11-87"><a href="#cb11-87" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Sensitivity"</span>,</span>
+<span id="cb11-88"><a href="#cb11-88" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Specificity"</span>,</span>
+<span id="cb11-89"><a href="#cb11-89" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Balanced accuracy"</span></span>
+<span id="cb11-90"><a href="#cb11-90" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb11-91"><a href="#cb11-91" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Majority-class benchmark using training-period temporal validation"</span></span>
+<span id="cb11-92"><a href="#cb11-92" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Majority-class benchmark using training-period temporal validation</caption>
+<colgroup>
+<col style="width: 14%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 5%">
+<col style="width: 7%">
+<col style="width: 7%">
+<col style="width: 11%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Training feature years</th>
+<th style="text-align: left;">Validation feature year</th>
+<th style="text-align: left;">Validation outcome year</th>
+<th style="text-align: left;">Predicted class</th>
+<th style="text-align: left;">Validation rows</th>
+<th style="text-align: left;">Accuracy</th>
+<th style="text-align: left;">Sensitivity</th>
+<th style="text-align: left;">Specificity</th>
+<th style="text-align: left;">Balanced accuracy</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">FY2021</td>
+<td style="text-align: left;">FY2022</td>
+<td style="text-align: left;">FY2023</td>
+<td style="text-align: left;">no</td>
+<td style="text-align: left;">196,165</td>
+<td style="text-align: left;">83.0%</td>
+<td style="text-align: left;">0.0%</td>
+<td style="text-align: left;">100.0%</td>
+<td style="text-align: left;">50.0%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">FY2021-FY2022</td>
+<td style="text-align: left;">FY2023</td>
+<td style="text-align: left;">FY2024</td>
+<td style="text-align: left;">no</td>
+<td style="text-align: left;">196,165</td>
+<td style="text-align: left;">83.2%</td>
+<td style="text-align: left;">0.0%</td>
+<td style="text-align: left;">100.0%</td>
+<td style="text-align: left;">50.0%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">FY2021-FY2023</td>
+<td style="text-align: left;">FY2024</td>
+<td style="text-align: left;">FY2025</td>
+<td style="text-align: left;">no</td>
+<td style="text-align: left;">196,165</td>
+<td style="text-align: left;">83.2%</td>
+<td style="text-align: left;">0.0%</td>
+<td style="text-align: left;">100.0%</td>
+<td style="text-align: left;">50.0%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  benchmark_summary <span class="sc">|&gt;</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>      <span class="fu">across</span>(</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>        <span class="fu">c</span>(mean_accuracy, mean_sensitivity, mean_specificity, mean_balanced_accuracy),</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>        <span class="sc">~</span> <span class="fu">percent</span>(.x, <span class="at">accuracy =</span> <span class="fl">0.1</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Majority prediction"</span>,</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Mean accuracy"</span>,</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Mean sensitivity"</span>,</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Mean specificity"</span>,</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Mean balanced accuracy"</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Average cross-validation performance of the benchmark"</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Average cross-validation performance of the benchmark</caption>
+<colgroup>
+<col style="width: 21%">
+<col style="width: 15%">
+<col style="width: 18%">
+<col style="width: 18%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Majority prediction</th>
+<th style="text-align: left;">Mean accuracy</th>
+<th style="text-align: left;">Mean sensitivity</th>
+<th style="text-align: left;">Mean specificity</th>
+<th style="text-align: left;">Mean balanced accuracy</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">no</td>
+<td style="text-align: left;">83.2%</td>
+<td style="text-align: left;">0.0%</td>
+<td style="text-align: left;">100.0%</td>
+<td style="text-align: left;">50.0%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The benchmark is useful because it shows how misleading accuracy can be for an imbalanced outcome. Predicting the majority class can produce fairly high accuracy while finding none of the actual next-year donors. Its sensitivity is therefore zero and its balanced accuracy is 50%.</p>
+<p>The candidate models are therefore compared on PR-AUC, calibration, and lift in addition to balanced accuracy, because the business needs useful probabilities and prioritized outreach lists rather than only class labels.</p>
+</section>
+<section id="feature-engineering" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Feature Engineering</h1>
+<p>All engineered features use information available by the end of feature fiscal year <em>t</em>. No transformation uses the next-year outcome. The final feature set contains:</p>
+<ul>
+<li>A lifecycle segment for retention, reactivation, or acquisition based only on giving history through fiscal year <em>t</em>.</li>
+<li>Flexible recency bands instead of assuming a one-unit linear effect for <code>years_since_giving</code>.</li>
+<li><code>log1p()</code> transformations for highly skewed amount and count features.</li>
+<li>Separate indicators and amounts for current direct giving and current soft-credit giving.</li>
+<li>Cumulative giving frequency, active giving years, and average recognized amount per active year.</li>
+<li>Prior response rate calculated with a safe denominator, alongside raw solicitation and response counts.</li>
+<li>A Passport observation indicator kept separate from titles viewed, genres viewed, and watch share.</li>
+<li>An indicator for a linked spouse or household history, used carefully so that identifiers themselves do not enter the model.</li>
+</ul>
+<p>Continuous amounts and counts are transformed with <code>log1p()</code>, which preserves zero while reducing right skew. Lifecycle is defined as retention when the constituent gave in the feature year, acquisition when neither modern nor linked legacy history exists, and reactivation otherwise. Identifiers, spouse IDs, fiscal-year labels, and the future recognized amount are excluded from the design matrix. Categorical variables are one-hot encoded for the linear models; random forest uses the same information as factors.</p>
+</section>
+<section id="model-training-and-cross-validation" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Model Training and Cross-Validation</h1>
+<p>The final evaluation follows the forecasting direction. Rows with FY2025 features, which predict the complete FY2026 outcome, are held out from model selection, tuning, and threshold choice. Development uses three expanding-window folds:</p>
+<ol type="1">
+<li>Train on FY2021 features and validate on FY2022 features.</li>
+<li>Train on FY2021–FY2022 and validate on FY2023.</li>
+<li>Train on FY2021–FY2023 and validate on FY2024.</li>
+</ol>
+<p>The candidate models are:</p>
+<ol type="1">
+<li>Logistic regression as an interpretable statistical model.</li>
+<li>Elastic-net logistic regression to control instability from correlated giving features.</li>
+<li>Random forest to capture nonlinear effects and interactions without manually specifying all of them.</li>
+</ol>
+<p>All candidates use the same folds and predictors. Elastic-net tuning holds alpha at 0.5 and compares eight lambda values from 0.1 through 0.0001. Random-forest tuning compares <code>mtry</code> values of 7 and 14 with minimum node sizes of 25 and 100, using 75 trees per development fit. This modest grid makes the comparison computationally feasible on nearly one million constituent-year rows. The final forest would use 300 trees with the selected structural settings.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Preserve the freshly rebuilt and validated data for the fully reproducible</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="co"># modeling script used by this report.</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="fu">file.path</span>(project_root, <span class="st">"work"</span>), <span class="at">showWarnings =</span> <span class="cn">FALSE</span>, <span class="at">recursive =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">donor_data =</span> donor_data,</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">benchmark_cv =</span> benchmark_cv,</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">benchmark_summary =</span> benchmark_summary,</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">duplicate_checks =</span> duplicate_checks,</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">missing_before =</span> missing_before</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">file.path</span>(project_root, <span class="st">"work"</span>, <span class="st">"prepared_modeling.rds"</span>),</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">compress =</span> <span class="cn">FALSE</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">file.path</span>(project_root, <span class="st">"work"</span>, <span class="st">"run_models.R"</span>),</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">local =</span> knitr<span class="sc">::</span><span class="fu">knit_global</span>()</span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>fold_design <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">fold =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>,</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">training_features =</span> <span class="fu">c</span>(<span class="st">"FY2021"</span>, <span class="st">"FY2021-FY2022"</span>, <span class="st">"FY2021-FY2023"</span>),</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">validation_features =</span> <span class="fu">paste0</span>(<span class="st">"FY"</span>, <span class="dv">2022</span><span class="sc">:</span><span class="dv">2024</span>),</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">predicted_outcome =</span> <span class="fu">paste0</span>(<span class="st">"FY"</span>, <span class="dv">2023</span><span class="sc">:</span><span class="dv">2025</span>)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>  fold_design,</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Fold"</span>, <span class="st">"Training feature years"</span>, <span class="st">"Validation feature year"</span>, <span class="st">"Outcome predicted"</span>),</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Expanding-window development folds"</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Expanding-window development folds</caption>
+<colgroup>
+<col style="width: 7%">
+<col style="width: 32%">
+<col style="width: 34%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Fold</th>
+<th style="text-align: left;">Training feature years</th>
+<th style="text-align: left;">Validation feature year</th>
+<th style="text-align: left;">Outcome predicted</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">FY2021</td>
+<td style="text-align: left;">FY2022</td>
+<td style="text-align: left;">FY2023</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">FY2021-FY2022</td>
+<td style="text-align: left;">FY2023</td>
+<td style="text-align: left;">FY2024</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">FY2021-FY2023</td>
+<td style="text-align: left;">FY2024</td>
+<td style="text-align: left;">FY2025</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="model-comparison" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> Model Comparison</h1>
+<p>PR-AUC is the selection metric because donors are the minority class and the fundraising use case depends on ranking positives near the top. For each tunable model, its configuration is first selected by mean validation PR-AUC; the three model families are then compared using those selected configurations. ROC-AUC, Brier score, log loss, and balanced accuracy at 0.50 are secondary diagnostics and do not override the PR-AUC selection rule.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>comparison_display <span class="ot">&lt;-</span> model_comparison <span class="sc">|&gt;</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">Model =</span> model,</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">Configuration =</span> config,</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Mean PR-AUC</span><span class="st">`</span> <span class="ot">=</span> mean_pr_auc,</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">PR-AUC SD</span><span class="st">`</span> <span class="ot">=</span> sd_pr_auc,</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Mean ROC-AUC</span><span class="st">`</span> <span class="ot">=</span> mean_roc_auc,</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Mean Brier</span><span class="st">`</span> <span class="ot">=</span> mean_brier,</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Mean log loss</span><span class="st">`</span> <span class="ot">=</span> mean_log_loss,</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Balanced accuracy at 0.50</span><span class="st">`</span> <span class="ot">=</span> mean_balanced_accuracy</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>  comparison_display,</span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">digits =</span> <span class="dv">3</span>,</span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"Expanding-window validation results used for model selection"</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Expanding-window validation results used for model selection</caption>
+<colgroup>
+<col style="width: 22%">
+<col style="width: 18%">
+<col style="width: 8%">
+<col style="width: 6%">
+<col style="width: 9%">
+<col style="width: 7%">
+<col style="width: 9%">
+<col style="width: 18%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">Configuration</th>
+<th style="text-align: right;">Mean PR-AUC</th>
+<th style="text-align: right;">PR-AUC SD</th>
+<th style="text-align: right;">Mean ROC-AUC</th>
+<th style="text-align: right;">Mean Brier</th>
+<th style="text-align: right;">Mean log loss</th>
+<th style="text-align: right;">Balanced accuracy at 0.50</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: left;">unpenalized</td>
+<td style="text-align: right;">0.814</td>
+<td style="text-align: right;">0.011</td>
+<td style="text-align: right;">0.926</td>
+<td style="text-align: right;">0.058</td>
+<td style="text-align: right;">0.214</td>
+<td style="text-align: right;">0.829</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: left;">mtry=7, node=100</td>
+<td style="text-align: right;">0.812</td>
+<td style="text-align: right;">0.018</td>
+<td style="text-align: right;">0.937</td>
+<td style="text-align: right;">0.059</td>
+<td style="text-align: right;">0.209</td>
+<td style="text-align: right;">0.839</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Elastic-net logistic regression</td>
+<td style="text-align: left;">alpha=0.5, lambda=0.00072</td>
+<td style="text-align: right;">0.809</td>
+<td style="text-align: right;">0.020</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.059</td>
+<td style="text-align: right;">0.218</td>
+<td style="text-align: right;">0.841</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  cv_fold_metrics,</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">factor</span>(validation_year), <span class="at">y =</span> pr_auc, <span class="at">color =</span> model, <span class="at">group =</span> model)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>) <span class="sc">+</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">2.5</span>) <span class="sc">+</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> <span class="fu">number_format</span>(<span class="at">accuracy =</span> <span class="fl">0.01</span>)) <span class="sc">+</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Validation PR-AUC by temporal fold"</span>,</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Validation feature year"</span>,</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"PR-AUC"</span>,</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">color =</span> <span class="st">"Model"</span></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">11</span>) <span class="sc">+</span></span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><span class="figure-unavailable" style="display:block">Chart image unavailable in the supplied export (compare-models-1.png).</span></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The selected model is <strong>Logistic regression</strong> (unpenalized), with mean validation PR-AUC 0.814. Its advantage is narrow: 0.002 PR-AUC above the runner-up. The choice follows the prespecified rule, but the small margin means the result should be monitored rather than interpreted as proof that this family will always dominate.</p>
+<section id="development-only-classification-threshold" class="level2" data-number="6.1">
+<h2 data-number="6.1" class="anchored" data-anchor-id="development-only-classification-threshold"><span class="header-section-number">6.1</span> Development-only classification threshold</h2>
+<p>After selecting the model family, I pool its out-of-time predictions from the three development folds and choose the probability cutoff that maximizes balanced accuracy over thresholds from 0.05 to 0.70 in 0.01 increments. This uses no FY2025 feature rows or FY2026 outcomes. The selected cutoff is <strong>0.10</strong>.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(threshold_results, <span class="fu">aes</span>(threshold, balanced_accuracy)) <span class="sc">+</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">color =</span> <span class="st">"#2C7FB8"</span>, <span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">xintercept =</span> selected_threshold,</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">linetype =</span> <span class="st">"dashed"</span>,</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">color =</span> <span class="st">"#D95F0E"</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">labels =</span> <span class="fu">number_format</span>(<span class="at">accuracy =</span> <span class="fl">0.01</span>)) <span class="sc">+</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>(<span class="at">accuracy =</span> <span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Classification threshold selected on development predictions"</span>,</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">subtitle =</span> <span class="fu">paste0</span>(<span class="st">"Dashed line: selected threshold = "</span>, selected_threshold),</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Probability threshold"</span>,</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Balanced accuracy"</span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">11</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><span class="figure-unavailable" style="display:block">Chart image unavailable in the supplied export (threshold-selection-1.png).</span></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="best-model-evaluation" class="level1" data-number="7">
+<h1 data-number="7"><span class="header-section-number">7</span> Best Model Evaluation</h1>
+<p>The selected logistic model is refit on all FY2021–FY2024 development rows and evaluated once on the 196,165 FY2025 feature rows. These rows predict FY2026 donations. No test result is used to change the model, hyperparameters, features, or cutoff.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>overall_metric_table <span class="ot">&lt;-</span> final_test_metrics <span class="sc">|&gt;</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">Model =</span> model,</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">Configuration =</span> configuration,</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">Threshold =</span> classification_threshold,</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">PR-AUC</span><span class="st">`</span> <span class="ot">=</span> pr_auc,</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">ROC-AUC</span><span class="st">`</span> <span class="ot">=</span> roc_auc,</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Balanced accuracy</span><span class="st">`</span> <span class="ot">=</span> balanced_accuracy,</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Brier score</span><span class="st">`</span> <span class="ot">=</span> brier,</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Log loss</span><span class="st">`</span> <span class="ot">=</span> log_loss</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>  overall_metric_table,</span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">digits =</span> <span class="dv">3</span>,</span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"One-time FY2026 test performance"</span></span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>One-time FY2026 test performance</caption>
+<colgroup>
+<col style="width: 17%">
+<col style="width: 27%">
+<col style="width: 8%">
+<col style="width: 6%">
+<col style="width: 6%">
+<col style="width: 15%">
+<col style="width: 10%">
+<col style="width: 7%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">Configuration</th>
+<th style="text-align: right;">Threshold</th>
+<th style="text-align: right;">PR-AUC</th>
+<th style="text-align: right;">ROC-AUC</th>
+<th style="text-align: right;">Balanced accuracy</th>
+<th style="text-align: right;">Brier score</th>
+<th style="text-align: right;">Log loss</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: left;">Unpenalized logistic regression</td>
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">0.83</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.074</td>
+<td style="text-align: right;">0.255</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The test PR-AUC is 0.830, ROC-AUC is 0.929, and balanced accuracy at the development-selected cutoff is 90.4%. The Brier score is 0.074 and log loss is 0.255.</p>
+<section id="calibration-and-lift" class="level2" data-number="7.1">
+<h2 data-number="7.1" class="anchored" data-anchor-id="calibration-and-lift"><span class="header-section-number">7.1</span> Calibration and lift</h2>
+<p>Calibration is reported with an intercept and slope from a test-only diagnostic regression plus expected calibration error (ECE) across equal-count probability bins. Ideal values are intercept 0, slope 1, and ECE 0. These diagnostics evaluate the frozen model; they are not used to recalibrate it.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  calibration_metrics_table <span class="sc">|&gt;</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>      <span class="at">lifecycle =</span> tools<span class="sc">::</span><span class="fu">toTitleCase</span>(lifecycle),</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>      <span class="fu">across</span>(<span class="fu">where</span>(is.numeric), <span class="sc">~</span> <span class="fu">round</span>(.x, <span class="dv">3</span>))</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Group"</span>, <span class="st">"Calibration intercept"</span>, <span class="st">"Calibration slope"</span>, <span class="st">"ECE"</span>),</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"FY2026 calibration diagnostics overall and by lifecycle"</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>FY2026 calibration diagnostics overall and by lifecycle</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Group</th>
+<th style="text-align: right;">Calibration intercept</th>
+<th style="text-align: right;">Calibration slope</th>
+<th style="text-align: right;">ECE</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Overall</td>
+<td style="text-align: right;">0.417</td>
+<td style="text-align: right;">0.966</td>
+<td style="text-align: right;">0.047</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Retention</td>
+<td style="text-align: right;">0.096</td>
+<td style="text-align: right;">0.901</td>
+<td style="text-align: right;">0.042</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Reactivation</td>
+<td style="text-align: right;">-2.860</td>
+<td style="text-align: right;">0.136</td>
+<td style="text-align: right;">0.015</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Acquisition</td>
+<td style="text-align: right;">10.857</td>
+<td style="text-align: right;">5.198</td>
+<td style="text-align: right;">0.137</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>calibration_plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><span class="figure-unavailable" style="display:block">Chart image unavailable in the supplied export (calibration-results-1.png).</span></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The overall calibration slope of 0.97 is close to 1, but the positive intercept (0.42) and ECE of 4.7% show material underprediction in parts of the score range. The lifecycle diagnostics reveal much larger probability-scale error for acquisition and a nearly flat calibration relationship for reactivation. The probabilities should therefore be treated primarily as ranking scores unless group-specific recalibration is validated on future data.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  lift_table <span class="sc">|&gt;</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>      <span class="at">mean_probability =</span> <span class="fu">percent</span>(mean_probability, <span class="at">accuracy =</span> <span class="fl">0.1</span>),</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>      <span class="at">donation_rate =</span> <span class="fu">percent</span>(donation_rate, <span class="at">accuracy =</span> <span class="fl">0.1</span>),</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">lift =</span> <span class="fu">number</span>(lift, <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>      <span class="at">rows =</span> <span class="fu">comma</span>(rows),</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>      <span class="at">donors =</span> <span class="fu">comma</span>(donors)</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Ranked decile"</span>, <span class="st">"Rows"</span>, <span class="st">"Mean score"</span>, <span class="st">"Donation rate"</span>, <span class="st">"Donors"</span>, <span class="st">"Lift"</span></span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"FY2026 lift by ranked score decile"</span></span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>FY2026 lift by ranked score decile</caption>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Ranked decile</th>
+<th style="text-align: left;">Rows</th>
+<th style="text-align: left;">Mean score</th>
+<th style="text-align: left;">Donation rate</th>
+<th style="text-align: left;">Donors</th>
+<th style="text-align: left;">Lift</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">19,617</td>
+<td style="text-align: left;">92.8%</td>
+<td style="text-align: left;">92.5%</td>
+<td style="text-align: left;">18,139</td>
+<td style="text-align: left;">4.73</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">19,617</td>
+<td style="text-align: left;">45.3%</td>
+<td style="text-align: left;">63.4%</td>
+<td style="text-align: left;">12,439</td>
+<td style="text-align: left;">3.24</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">19,617</td>
+<td style="text-align: left;">9.0%</td>
+<td style="text-align: left;">23.8%</td>
+<td style="text-align: left;">4,672</td>
+<td style="text-align: left;">1.22</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">19,617</td>
+<td style="text-align: left;">4.8%</td>
+<td style="text-align: left;">3.6%</td>
+<td style="text-align: left;">707</td>
+<td style="text-align: left;">0.18</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">19,617</td>
+<td style="text-align: left;">3.6%</td>
+<td style="text-align: left;">0.7%</td>
+<td style="text-align: left;">146</td>
+<td style="text-align: left;">0.04</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td style="text-align: left;">19,616</td>
+<td style="text-align: left;">3.5%</td>
+<td style="text-align: left;">0.0%</td>
+<td style="text-align: left;">5</td>
+<td style="text-align: left;">0.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td style="text-align: left;">19,616</td>
+<td style="text-align: left;">3.3%</td>
+<td style="text-align: left;">1.8%</td>
+<td style="text-align: left;">356</td>
+<td style="text-align: left;">0.09</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td style="text-align: left;">19,616</td>
+<td style="text-align: left;">2.3%</td>
+<td style="text-align: left;">3.5%</td>
+<td style="text-align: left;">684</td>
+<td style="text-align: left;">0.18</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td style="text-align: left;">19,616</td>
+<td style="text-align: left;">1.7%</td>
+<td style="text-align: left;">3.2%</td>
+<td style="text-align: left;">636</td>
+<td style="text-align: left;">0.17</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td style="text-align: left;">19,616</td>
+<td style="text-align: left;">1.2%</td>
+<td style="text-align: left;">2.9%</td>
+<td style="text-align: left;">566</td>
+<td style="text-align: left;">0.15</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>lift_plot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><span class="figure-unavailable" style="display:block">Chart image unavailable in the supplied export (lift-results-1.png).</span></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="outreach-capacity-performance" class="level2" data-number="7.2">
+<h2 data-number="7.2" class="anchored" data-anchor-id="outreach-capacity-performance"><span class="header-section-number">7.2</span> Outreach-capacity performance</h2>
+<p>Capacity metrics rank all test constituents by score and contact the top 5%, 10%, or 20%. Precision is the share of contacted constituents who donated; recall is the share of all FY2026 donors reached; lift compares contacted precision with the full test-set donation rate.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  capacity_table <span class="sc">|&gt;</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>      <span class="at">outreach_capacity =</span> <span class="fu">percent</span>(outreach_capacity, <span class="at">accuracy =</span> <span class="dv">1</span>),</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>      <span class="at">constituents_contacted =</span> <span class="fu">comma</span>(constituents_contacted),</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">probability_cutoff =</span> <span class="fu">percent</span>(probability_cutoff, <span class="at">accuracy =</span> <span class="fl">0.1</span>),</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>      <span class="at">precision =</span> <span class="fu">percent</span>(precision, <span class="at">accuracy =</span> <span class="fl">0.1</span>),</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>      <span class="at">recall =</span> <span class="fu">percent</span>(recall, <span class="at">accuracy =</span> <span class="fl">0.1</span>),</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">lift =</span> <span class="fu">number</span>(lift, <span class="at">accuracy =</span> <span class="fl">0.01</span>)</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Capacity"</span>, <span class="st">"Contacted"</span>, <span class="st">"Score cutoff"</span>, <span class="st">"Precision"</span>, <span class="st">"Recall"</span>, <span class="st">"Lift"</span></span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"FY2026 overall performance at fixed outreach capacities"</span></span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>FY2026 overall performance at fixed outreach capacities</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Capacity</th>
+<th style="text-align: left;">Contacted</th>
+<th style="text-align: left;">Score cutoff</th>
+<th style="text-align: left;">Precision</th>
+<th style="text-align: left;">Recall</th>
+<th style="text-align: left;">Lift</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">5%</td>
+<td style="text-align: left;">9,809</td>
+<td style="text-align: left;">92.5%</td>
+<td style="text-align: left;">92.9%</td>
+<td style="text-align: left;">23.8%</td>
+<td style="text-align: left;">4.75</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">10%</td>
+<td style="text-align: left;">19,617</td>
+<td style="text-align: left;">88.0%</td>
+<td style="text-align: left;">92.5%</td>
+<td style="text-align: left;">47.3%</td>
+<td style="text-align: left;">4.73</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">20%</td>
+<td style="text-align: left;">39,233</td>
+<td style="text-align: left;">12.6%</td>
+<td style="text-align: left;">77.9%</td>
+<td style="text-align: left;">79.7%</td>
+<td style="text-align: left;">3.99</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>At 10% capacity, the frozen model contacts 19,617 constituents, achieves 92.5% precision and 47.3% recall, and delivers 4.73x lift. Expanding to 20% raises recall to 79.7% while reducing precision to 77.9%.</p>
+</section>
+<section id="retention-reactivation-and-acquisition" class="level2" data-number="7.3">
+<h2 data-number="7.3" class="anchored" data-anchor-id="retention-reactivation-and-acquisition"><span class="header-section-number">7.3</span> Retention, reactivation, and acquisition</h2>
+<p>The same frozen model and the same development-selected threshold are evaluated separately in each lifecycle group. PR-AUC must be interpreted relative to each group’s donation rate.</p>
+<div class="cell" data-layout-align="center">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  subgroup_metrics <span class="sc">|&gt;</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>      <span class="at">lifecycle =</span> tools<span class="sc">::</span><span class="fu">toTitleCase</span>(<span class="fu">as.character</span>(lifecycle)),</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>      <span class="at">rows =</span> <span class="fu">comma</span>(rows),</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">donation_rate =</span> <span class="fu">percent</span>(donation_rate, <span class="at">accuracy =</span> <span class="fl">0.1</span>),</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>      <span class="fu">across</span>(<span class="fu">c</span>(pr_auc, roc_auc, brier, log_loss, balanced_accuracy), <span class="sc">~</span> <span class="fu">round</span>(.x, <span class="dv">3</span>))</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Lifecycle"</span>, <span class="st">"Rows"</span>, <span class="st">"Donation rate"</span>, <span class="st">"PR-AUC"</span>, <span class="st">"ROC-AUC"</span>,</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Brier"</span>, <span class="st">"Log loss"</span>, <span class="st">"Balanced accuracy"</span></span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"FY2026 test metrics by lifecycle"</span></span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>FY2026 test metrics by lifecycle</caption>
+<colgroup>
+<col style="width: 15%">
+<col style="width: 9%">
+<col style="width: 16%">
+<col style="width: 8%">
+<col style="width: 9%">
+<col style="width: 7%">
+<col style="width: 10%">
+<col style="width: 21%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Lifecycle</th>
+<th style="text-align: left;">Rows</th>
+<th style="text-align: left;">Donation rate</th>
+<th style="text-align: right;">PR-AUC</th>
+<th style="text-align: right;">ROC-AUC</th>
+<th style="text-align: right;">Brier</th>
+<th style="text-align: right;">Log loss</th>
+<th style="text-align: right;">Balanced accuracy</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Retention</td>
+<td style="text-align: left;">32,972</td>
+<td style="text-align: left;">79.5%</td>
+<td style="text-align: right;">0.913</td>
+<td style="text-align: right;">0.779</td>
+<td style="text-align: right;">0.131</td>
+<td style="text-align: right;">0.414</td>
+<td style="text-align: right;">0.500</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Reactivation</td>
+<td style="text-align: left;">103,064</td>
+<td style="text-align: left;">3.4%</td>
+<td style="text-align: right;">0.037</td>
+<td style="text-align: right;">0.526</td>
+<td style="text-align: right;">0.033</td>
+<td style="text-align: right;">0.153</td>
+<td style="text-align: right;">0.500</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Acquisition</td>
+<td style="text-align: left;">60,129</td>
+<td style="text-align: left;">14.4%</td>
+<td style="text-align: right;">0.741</td>
+<td style="text-align: right;">0.960</td>
+<td style="text-align: right;">0.113</td>
+<td style="text-align: right;">0.343</td>
+<td style="text-align: right;">0.894</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  subgroup_capacity_table <span class="sc">|&gt;</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>      <span class="at">lifecycle =</span> tools<span class="sc">::</span><span class="fu">toTitleCase</span>(<span class="fu">as.character</span>(lifecycle)),</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>      <span class="at">outreach_capacity =</span> <span class="fu">percent</span>(outreach_capacity, <span class="at">accuracy =</span> <span class="dv">1</span>),</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">constituents_contacted =</span> <span class="fu">comma</span>(constituents_contacted),</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>      <span class="at">probability_cutoff =</span> <span class="fu">percent</span>(probability_cutoff, <span class="at">accuracy =</span> <span class="fl">0.1</span>),</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>      <span class="at">precision =</span> <span class="fu">percent</span>(precision, <span class="at">accuracy =</span> <span class="fl">0.1</span>),</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">recall =</span> <span class="fu">percent</span>(recall, <span class="at">accuracy =</span> <span class="fl">0.1</span>),</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">lift =</span> <span class="fu">number</span>(lift, <span class="at">accuracy =</span> <span class="fl">0.01</span>)</span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(</span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Lifecycle"</span>, <span class="st">"Capacity"</span>, <span class="st">"Contacted"</span>, <span class="st">"Score cutoff"</span>, <span class="st">"Precision"</span>, <span class="st">"Recall"</span>, <span class="st">"Lift"</span></span>
+<span id="cb25-14"><a href="#cb25-14" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb25-15"><a href="#cb25-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">"FY2026 within-lifecycle performance at fixed capacities"</span></span>
+<span id="cb25-16"><a href="#cb25-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>FY2026 within-lifecycle performance at fixed capacities</caption>
+<colgroup>
+<col style="width: 19%">
+<col style="width: 13%">
+<col style="width: 14%">
+<col style="width: 19%">
+<col style="width: 14%">
+<col style="width: 10%">
+<col style="width: 7%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Lifecycle</th>
+<th style="text-align: left;">Capacity</th>
+<th style="text-align: left;">Contacted</th>
+<th style="text-align: left;">Score cutoff</th>
+<th style="text-align: left;">Precision</th>
+<th style="text-align: left;">Recall</th>
+<th style="text-align: left;">Lift</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Retention</td>
+<td style="text-align: left;">5%</td>
+<td style="text-align: left;">1,649</td>
+<td style="text-align: left;">96.3%</td>
+<td style="text-align: left;">93.0%</td>
+<td style="text-align: left;">5.8%</td>
+<td style="text-align: left;">1.17</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Retention</td>
+<td style="text-align: left;">10%</td>
+<td style="text-align: left;">3,298</td>
+<td style="text-align: left;">95.1%</td>
+<td style="text-align: left;">92.9%</td>
+<td style="text-align: left;">11.7%</td>
+<td style="text-align: left;">1.17</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Retention</td>
+<td style="text-align: left;">20%</td>
+<td style="text-align: left;">6,595</td>
+<td style="text-align: left;">93.4%</td>
+<td style="text-align: left;">93.0%</td>
+<td style="text-align: left;">23.4%</td>
+<td style="text-align: left;">1.17</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Reactivation</td>
+<td style="text-align: left;">5%</td>
+<td style="text-align: left;">5,154</td>
+<td style="text-align: left;">7.1%</td>
+<td style="text-align: left;">3.7%</td>
+<td style="text-align: left;">5.5%</td>
+<td style="text-align: left;">1.10</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Reactivation</td>
+<td style="text-align: left;">10%</td>
+<td style="text-align: left;">10,307</td>
+<td style="text-align: left;">5.9%</td>
+<td style="text-align: left;">4.0%</td>
+<td style="text-align: left;">11.8%</td>
+<td style="text-align: left;">1.18</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Reactivation</td>
+<td style="text-align: left;">20%</td>
+<td style="text-align: left;">20,613</td>
+<td style="text-align: left;">4.6%</td>
+<td style="text-align: left;">3.8%</td>
+<td style="text-align: left;">22.7%</td>
+<td style="text-align: left;">1.13</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Acquisition</td>
+<td style="text-align: left;">5%</td>
+<td style="text-align: left;">3,007</td>
+<td style="text-align: left;">12.7%</td>
+<td style="text-align: left;">76.2%</td>
+<td style="text-align: left;">26.5%</td>
+<td style="text-align: left;">5.31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Acquisition</td>
+<td style="text-align: left;">10%</td>
+<td style="text-align: left;">6,013</td>
+<td style="text-align: left;">12.6%</td>
+<td style="text-align: left;">70.6%</td>
+<td style="text-align: left;">49.2%</td>
+<td style="text-align: left;">4.92</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Acquisition</td>
+<td style="text-align: left;">20%</td>
+<td style="text-align: left;">12,026</td>
+<td style="text-align: left;">8.7%</td>
+<td style="text-align: left;">64.2%</td>
+<td style="text-align: left;">89.5%</td>
+<td style="text-align: left;">4.47</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Retention has high absolute precision because its FY2026 donation rate is already 79.5%, but within-group lift is only about 1.17x. Reactivation ranking is weak: PR-AUC is 0.037 against a 3.4% base rate, and lift remains between 1.10x and 1.18x. Acquisition ranking is strong: PR-AUC is 0.741, ROC-AUC is 0.960, and the top 10% reaches 49.2% of acquisition donors at 4.92x lift. Acquisition probability calibration is nevertheless poor, so those scores support ranking but not reliable individual donation probabilities.</p>
+</section>
+</section>
+<section id="results-and-business-recommendations" class="level1" data-number="8">
+<h1 data-number="8"><span class="header-section-number">8</span> Results and Business Recommendations</h1>
+<p>The measured results support the following actions:</p>
+<ol type="1">
+<li><strong>Use ranked capacity lists, not a universal probability interpretation.</strong> At 10% overall capacity, the list has 92.5% precision, 47.3% recall, and 4.73x lift. If outreach cost permits, 20% capacity captures 79.7% of donors. Because calibration varies sharply by lifecycle, the capacity cutoff should be set from available staff or channel volume rather than treating a score as an exact probability.</li>
+<li><strong>Prioritize acquisition prospects with the model.</strong> Acquisition shows the clearest incremental ranking value: the top 10% within that group produces 4.92x lift and reaches 49.2% of acquisition donors. Use the rank, not the raw probability, until acquisition calibration is improved and validated.</li>
+<li><strong>Treat retention as broad stewardship, with rank used mainly for sequencing.</strong> Retention’s high base rate makes precision high even without aggressive targeting, while within-retention lift is only about 1.17x. A narrow model-only retention list would omit many likely renewals; broad lower-cost stewardship followed by ranked higher-touch outreach is more consistent with the observed results.</li>
+<li><strong>Do not deploy the current score as the primary reactivation filter.</strong> Reactivation PR-AUC is only 0.037 and capacity lift is modest. Existing fundraiser knowledge or a separate reactivation experiment should take priority until better features or a dedicated model demonstrate stronger out-of-time lift.</li>
+<li><strong>Monitor by fiscal year and lifecycle before each reuse.</strong> Track base rate, PR-AUC, lift at the actual capacity, Brier score, calibration slope/intercept, and ECE. Retrain with the newest complete year, but preserve the next year as an untouched temporal test. Model scores should support, not replace, fundraiser judgment.</li>
+</ol>
+<section id="limitations" class="level2" data-number="8.1">
+<h2 data-number="8.1" class="anchored" data-anchor-id="limitations"><span class="header-section-number">8.1</span> Limitations</h2>
+<ul>
+<li>All records are synthetic. The numerical performance and recommendations cannot be assumed to transfer to real PBS Utah data.</li>
+<li>Only three expanding-window validation folds are available, and the selected model’s PR-AUC advantage over random forest is small.</li>
+<li>The elastic-net and random-forest grids are intentionally modest for computational feasibility; a wider search could change their relative performance.</li>
+<li>The target combines direct giving and soft-credit recognition for constituent prediction. It is not organizational cash revenue.</li>
+<li>Solicitation and response variables are observational and targeted. Their predictive associations do not establish that solicitation causes a donation.</li>
+<li>Missing Passport rows combine no viewing, no linked account, and no consent; the model cannot distinguish those states.</li>
+<li>The global threshold maximizes development balanced accuracy, not net fundraising value. No contact-cost or gift-value objective was supplied.</li>
+<li>Lifecycle calibration differs materially, especially for acquisition and reactivation. Group-specific recalibration or separate models require additional out-of-time evidence before deployment.</li>
+</ul>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+
+</div> <!-- /content -->
+
+
+
+
+</body></html>
